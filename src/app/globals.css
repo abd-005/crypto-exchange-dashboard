@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --canvas:#0B0E14; --surface:#121722; --surface-2:#181F2E; --line:rgba(255,255,255,.08);
+  --text:#F8FAFC; --muted:#94A3B8; --accent:#10B981; --accent-ink:#04140E; --up:#00E676; --down:#FF5252;
+}
+:root[data-theme="light"] {
+  --canvas:#F8FAFC; --surface:#FFFFFF; --surface-2:#F1F5F9; --line:rgba(15,23,42,.09);
+  --text:#0F172A; --muted:#475569; --accent:#047857; --accent-ink:#FFFFFF; --up:#047857; --down:#DC2626;
+}
+@theme inline {
+  --color-canvas:var(--canvas); --color-surface:var(--surface); --color-surface-2:var(--surface-2);
+  --color-line:var(--line); --color-fg:var(--text); --color-muted:var(--muted);
+  --color-accent:var(--accent); --color-accent-ink:var(--accent-ink); --color-up:var(--up); --color-down:var(--down);
+  --font-sans:"Inter Variable",system-ui,sans-serif;
+  --font-mono:"JetBrains Mono Variable",ui-monospace,monospace;
+}
+body { background:var(--canvas); color:var(--text); }
+h1,h2,h3 { letter-spacing:-.02em; }
+.num { font-family:var(--font-mono); font-variant-numeric:tabular-nums; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:inset 0 1px 0 rgba(255,255,255,.04); }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.scroll-thin { scrollbar-gutter:stable; }
+::-webkit-scrollbar { width:6px; height:6px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(148,163,184,.28); border-radius:99px; }
+::-webkit-scrollbar-thumb:hover { background:rgba(148,163,184,.5); }
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-width:thin; scrollbar-color:rgba(148,163,184,.28) transparent; } }

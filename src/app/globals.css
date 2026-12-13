@@ -79,3 +79,27 @@ a.nav-item:hover, button.nav-item:hover { background:rgba(0,0,0,.2); }
 .pod:hover .pod-btn { background:var(--accent); color:var(--accent-ink); }
 
 .hero { background:linear-gradient(120deg,#047857,#1D4ED8); }
+
+/* Landing: the same nested frame and curved tabs as the dashboard */
+.land { min-height:100vh; background:var(--surface); }
+.land-head { display:flex; align-items:center; gap:12px; padding:0 var(--gap); height:76px; }
+.land-logo { display:flex; align-items:center; gap:12px; }
+.land-hero { display:grid; gap:32px; padding:24px; border-radius:var(--r); color:#fff; }
+.hero-tab { display:none; }
+@media (min-width:1024px) { .land-hero { grid-template-columns:minmax(0,1fr) 400px; padding:48px 48px 84px; position:relative; } }
+@media (min-width:1024px) {
+  .hero-tab { display:flex; position:absolute; bottom:0; left:50%; transform:translateX(-50%); height:60px; align-items:center; gap:32px; padding:0 32px; background:var(--surface); border-radius:var(--r) var(--r) 0 0; }
+  .hero-tab::before, .hero-tab::after { content:""; position:absolute; bottom:0; width:var(--r); height:var(--r); }
+  .hero-tab::before { right:100%; background:radial-gradient(circle at 0 0, transparent calc(var(--r) - .5px), var(--surface) var(--r)); }
+  .hero-tab::after { left:100%; background:radial-gradient(circle at 100% 0, transparent calc(var(--r) - .5px), var(--surface) var(--r)); }
+}
+@media (min-width:768px) {
+  .land { padding:var(--gap); background:var(--rim); }
+  .land-panel { max-width:1280px; margin:0 auto; background:var(--surface); border:1px solid var(--edge); border-radius:var(--r); }
+  .land-logo { align-self:flex-start; height:76px; margin:-1px 0 0 calc(-1 * var(--gap) - 1px); padding:0 28px 0 var(--gap); position:relative; background:var(--rim); border:solid var(--edge); border-width:0 1px 1px 0; border-radius:var(--r) 0 var(--r) 0; }
+  .land-logo::before, .land-logo::after { content:""; position:absolute; width:var(--r); height:var(--r); background:radial-gradient(circle at 100% 100%, transparent calc(var(--r) - 1px), var(--edge) calc(var(--r) - .5px), var(--rim) var(--r)); }
+  .land-logo::before { top:0; left:100%; }
+  .land-logo::after { top:100%; left:0; }
+}
+html { scroll-behavior:smooth; }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }

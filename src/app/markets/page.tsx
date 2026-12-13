@@ -6,7 +6,7 @@ import { useMarkets } from "@/lib/useMarkets";
 export default function Markets() {
   const { tickers, error } = useMarkets();
   return (
-    <AppShell title="Markets" live={tickers.length > 0 && !error}>
+    <AppShell title="Markets" tickers={tickers} error={error}>
       <MarketTable tickers={tickers} />
     </AppShell>
   );

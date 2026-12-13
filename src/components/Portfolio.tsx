@@ -23,7 +23,7 @@ export default function Portfolio({ tickers }: { tickers: Ticker[] }) {
   const money = (n: number) => (!total ? "—" : hidden ? "••••••" : usd(n));
 
   return (
-    <section className="hero rounded-xl p-5 text-white">
+    <section className="hero rounded-[24px] p-6 text-white">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm text-white/85">Net worth <span className="ml-1 rounded border border-white/40 px-1.5 py-0.5 text-xs">Demo portfolio</span></h2>
         <button onClick={() => setHidden(!hidden)} aria-pressed={hidden} className="text-xs text-white/85 hover:text-white">{hidden ? "Show" : "Hide"} balances</button>

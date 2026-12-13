@@ -22,13 +22,16 @@ export default function Watchlist({ tickers, onSelect }: { tickers: Ticker[]; on
             className={`flex-1 rounded-full py-1 text-xs font-medium ${t === tab ? "bg-accent text-accent-ink" : "text-muted"}`}>{t}</button>
         ))}
       </div>
-      <ul className="mt-3 space-y-1">
+      <ul className="mt-3 space-y-2">
         {rows.slice(0, 5).map((t) => (
           <li key={t.symbol}>
-            <button onClick={() => onSelect(t.symbol)} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface">
-              <span className="font-semibold">{t.symbol}</span>
-              <span className="num ml-auto">{usd(t.price)}</span>
-              <span className={`num w-16 text-right text-xs ${t.change >= 0 ? "text-up" : "text-down"}`}>{pct(t.change)}</span>
+            <button onClick={() => onSelect(t.symbol)} className="pod text-sm">
+              <span className="pod-body">
+                <span className="font-semibold">{t.symbol}</span>
+                <span className="num ml-auto">{usd(t.price)}</span>
+                <span className={`num text-xs ${t.change >= 0 ? "text-up" : "text-down"}`}>{pct(t.change)}</span>
+              </span>
+              <span className="pod-btn" aria-hidden="true">↗</span>
             </button>
           </li>
         ))}

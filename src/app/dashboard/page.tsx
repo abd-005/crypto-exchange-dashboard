@@ -13,15 +13,15 @@ export default function Dashboard() {
   const { tickers, error } = useMarkets();
   const [symbol, setSymbol] = useState("BTC");
   return (
-    <AppShell title="Dashboard" live={tickers.length > 0 && !error}>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+    <AppShell title="Dashboard" tickers={tickers} error={error}>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div className="min-w-0 space-y-4">
           <Portfolio tickers={tickers} />
           <MarketRibbon tickers={tickers} selected={symbol} onSelect={setSymbol} />
           <PriceChart symbol={symbol} />
           <MarketTable tickers={tickers} onSelect={setSymbol} />
         </div>
-        <aside className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+        <aside className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-1">
           <Watchlist tickers={tickers} onSelect={setSymbol} />
           <Sentiment />
         </aside>

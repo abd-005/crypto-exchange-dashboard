@@ -29,7 +29,7 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
       <div className="flex flex-wrap items-center gap-2 p-4">
         <h2 className="mr-auto font-semibold">Markets</h2>
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search coin" aria-label="Search coin"
-          className="w-40 rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-sm" />
+          className="w-40 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm" />
         <button onClick={() => setOnlyFavs(!onlyFavs)} aria-pressed={onlyFavs}
           className={`rounded-lg border border-line px-3 py-1.5 text-sm ${onlyFavs ? "bg-accent text-accent-ink" : "bg-surface-2"}`}>★ Favorites</button>
       </div>

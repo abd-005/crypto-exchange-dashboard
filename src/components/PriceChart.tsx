@@ -54,7 +54,7 @@ export default function PriceChart({ symbol }: { symbol: string }) {
         <h2 className="mr-auto font-semibold">{symbol} / USDT</h2>
         {INTERVALS.map((i) => (
           <button key={i} onClick={() => setIv(i)} aria-pressed={i === interval}
-            className={`num rounded-md px-2.5 py-1 text-xs ${i === interval ? "bg-surface-2 text-fg" : "text-muted"}`}>{i}</button>
+            className={`num rounded-md px-2.5 py-1 text-xs ${i === interval ? "bg-surface text-fg" : "text-muted"}`}>{i}</button>
         ))}
       </div>
       {error && <p className="mb-2 text-sm text-down">Chart data is unavailable. Retrying…</p>}

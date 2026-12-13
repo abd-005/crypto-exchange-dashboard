@@ -1,24 +1,12 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { compact, pct, usd, type Ticker } from "@/lib/markets";
+import { useFavorites } from "@/lib/useFavorites";
 
 export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; onSelect?: (s: string) => void }) {
   const [query, setQuery] = useState("");
-  const [favs, setFavs] = useState<string[]>([]);
+  const { favs, toggle: toggleFav } = useFavorites();
   const [onlyFavs, setOnlyFavs] = useState(false);
-
-  useEffect(() => {
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage exists only in the browser
-      setFavs(JSON.parse(localStorage.getItem("favs") ?? "[]"));
-    } catch {}
-  }, []);
-
-  const toggleFav = (s: string) => {
-    const next = favs.includes(s) ? favs.filter((x) => x !== s) : [...favs, s];
-    setFavs(next);
-    try { localStorage.setItem("favs", JSON.stringify(next)); } catch {}
-  };
 
   const rows = tickers.filter(
     (t) => (!onlyFavs || favs.includes(t.symbol)) && `${t.symbol} ${t.name}`.toLowerCase().includes(query.toLowerCase()),

@@ -23,28 +23,27 @@ export default function Portfolio({ tickers }: { tickers: Ticker[] }) {
   const money = (n: number) => (!total ? "—" : hidden ? "••••••" : usd(n));
 
   return (
-    <section className="card p-5">
+    <section className="hero rounded-xl p-5 text-white">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm text-muted">Net worth <span className="ml-1 rounded border border-line px-1.5 py-0.5 text-xs">Demo portfolio</span></h2>
-        <button onClick={() => setHidden(!hidden)} aria-pressed={hidden} className="text-xs text-muted hover:text-fg">{hidden ? "Show" : "Hide"} balances</button>
+        <h2 className="text-sm text-white/85">Net worth <span className="ml-1 rounded border border-white/40 px-1.5 py-0.5 text-xs">Demo portfolio</span></h2>
+        <button onClick={() => setHidden(!hidden)} aria-pressed={hidden} className="text-xs text-white/85 hover:text-white">{hidden ? "Show" : "Hide"} balances</button>
       </div>
       <p className="num mt-2 text-3xl font-bold">{money(total)}</p>
-      <p className={`num text-sm ${delta >= 0 ? "text-up" : "text-down"}`}>{total ? `${pct(delta)} (24h)` : " "}</p>
-      <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-2">
+      <p className="num mt-1 inline-block rounded-full bg-black/25 px-3 py-0.5 text-sm">{total ? `${pct(delta)} (24h)` : "Loading…"}</p>
+      <div className="mt-4 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-black/25 p-0.5">
         {assets.map((a) => (
           <div key={a.symbol} title={`${a.symbol} ${total ? ((a.value / total) * 100).toFixed(1) : 0}%`}
             className="transition-[width] duration-500" style={{ width: `${total ? (a.value / total) * 100 : 0}%`, background: a.color }} />
         ))}
       </div>
-      <ul className="mt-4 space-y-3 text-sm">
+      <ul className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
         {assets.map((a) => (
-          <li key={a.symbol} className="flex items-center gap-2">
+          <li key={a.symbol} className="flex items-center gap-2 rounded-lg bg-black/25 px-3 py-2">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: a.color }} />
             <span className="font-medium">{a.symbol}</span>
-            <span className="num text-xs text-muted">{total ? `${((a.value / total) * 100).toFixed(1)}%` : ""}</span>
+            <span className="num text-xs text-white/85">{total ? `${((a.value / total) * 100).toFixed(1)}%` : ""}</span>
             <span className="num ml-auto">{money(a.value)}</span>
-            <span className={`num w-16 text-right text-xs ${a.change >= 0 ? "text-up" : "text-down"}`}>{total ? pct(a.change) : ""}</span>
-          </li>
+                      </li>
         ))}
       </ul>
     </section>

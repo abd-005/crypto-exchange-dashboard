@@ -41,3 +41,5 @@ h1,h2,h3 { letter-spacing:-.02em; }
 .nav-active::before { top:-12px; background:radial-gradient(circle at 0 0, transparent 12px, var(--surface) 12.5px); }
 .nav-active::after { bottom:-12px; background:radial-gradient(circle at 0 100%, transparent 12px, var(--surface) 12.5px); }
 .card .card, main .card { background:var(--surface-2); }
+
+.hero { background:linear-gradient(120deg,#047857,#1D4ED8); }

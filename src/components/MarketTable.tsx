@@ -14,7 +14,7 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
 
   return (
     <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 p-4">
+      <div className="flex flex-wrap items-center gap-2 p-5">
         <h2 className="mr-auto font-semibold">Markets</h2>
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search coin" aria-label="Search coin"
           className="w-40 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm" />

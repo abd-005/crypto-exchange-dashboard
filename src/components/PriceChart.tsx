@@ -49,7 +49,7 @@ export default function PriceChart({ symbol }: { symbol: string }) {
   }, [symbol, interval]);
 
   return (
-    <section className="card p-4">
+    <section className="card p-5">
       <div className="mb-3 flex items-center gap-1">
         <h2 className="mr-auto font-semibold">{symbol} / USDT</h2>
         {INTERVALS.map((i) => (

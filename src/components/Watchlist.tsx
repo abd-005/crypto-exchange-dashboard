@@ -14,7 +14,7 @@ export default function Watchlist({ tickers, onSelect }: { tickers: Ticker[]; on
     : tickers.filter((t) => favs.includes(t.symbol));
 
   return (
-    <section className="card p-4">
+    <section className="card p-5">
       <h2 className="mb-3 font-semibold">Market pulse</h2>
       <div className="flex gap-1 rounded-full bg-surface p-1">
         {TABS.map((t) => (

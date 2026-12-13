@@ -13,7 +13,7 @@ export default function Sentiment() {
   }, []);
 
   return (
-    <section className="card p-4 text-center">
+    <section className="card p-5 text-center">
       <h2 className="text-left font-semibold">Fear &amp; Greed</h2>
       <svg viewBox="0 0 120 68" className="mx-auto mt-2 w-44" aria-hidden="true">
         <path d="M10 60a50 50 0 0 1 100 0" fill="none" stroke="var(--line)" strokeWidth="10" strokeLinecap="round" />

@@ -3,7 +3,7 @@ import { compact, pct, type Ticker } from "@/lib/markets";
 // Width = 24h volume (square root, so small coins stay visible). Colour = 24h direction.
 export default function MarketRibbon({ tickers, selected, onSelect }: { tickers: Ticker[]; selected: string; onSelect: (s: string) => void }) {
   return (
-    <section className="card p-4">
+    <section className="card p-5">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">Market Ribbon</h2>
         <p className="text-xs text-muted">Width shows 24h volume, colour shows 24h change</p>

@@ -37,7 +37,7 @@ export default function AppShell({ children, title, tickers, error }: { children
             </Link>
           </div>
 
-          <div className="cut cut-nav">
+          <div className="cut cut-side">
             <nav aria-label="Main" className="capsule">
               {NAV.map((n) => {
                 const inner = (
@@ -58,9 +58,8 @@ export default function AppShell({ children, title, tickers, error }: { children
                 <span className="side-label">Collapse</span>
               </button>
             </nav>
+            <ThemeToggle />
           </div>
-
-          <div className="corner-theme"><ThemeToggle /></div>
 
           <dl className="cut cut-stats">
             {stats.map((s) => (

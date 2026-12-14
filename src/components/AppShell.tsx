@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import AccountMenu from "./AccountMenu";
 import CommandMenu from "./CommandMenu";
 import ThemeToggle from "./ThemeToggle";
 import { NAV, NavIcon } from "./nav";
@@ -77,6 +78,7 @@ export default function AppShell({ children, title, tickers, error }: { children
               <span className="flex items-center gap-2 text-xs text-muted">
                 <span className={`h-2 w-2 rounded-full ${live ? "bg-up" : "bg-down"}`} />{live ? "Live" : "Reconnecting"}
               </span>
+              <AccountMenu />
               <span className="md:hidden"><ThemeToggle /></span>
             </header>
             <main className="content-body scroll-thin">{children}</main>

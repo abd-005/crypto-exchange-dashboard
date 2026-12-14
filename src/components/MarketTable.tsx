@@ -1,12 +1,16 @@
 "use client";
 import { useState } from "react";
 import { compact, pct, usd, type Ticker } from "@/lib/markets";
+import Sparkline from "@/components/Sparkline";
+import { useSparklines } from "@/lib/useSparklines";
 import { useFavorites } from "@/lib/useFavorites";
 
 export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; onSelect?: (s: string) => void }) {
   const [query, setQuery] = useState("");
   const { favs, toggle: toggleFav } = useFavorites();
   const [onlyFavs, setOnlyFavs] = useState(false);
+
+  const sparks = useSparklines();
 
   const rows = tickers.filter(
     (t) => (!onlyFavs || favs.includes(t.symbol)) && `${t.symbol} ${t.name}`.toLowerCase().includes(query.toLowerCase()),
@@ -28,6 +32,7 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
               <th className="px-4 py-2 text-left font-medium">Asset</th>
               <th className="px-4 py-2 text-right font-medium">Price</th>
               <th className="px-4 py-2 text-right font-medium">24h</th>
+              <th className="hidden px-4 py-2 text-left font-medium xl:table-cell">24h trend</th>
               <th className="hidden px-4 py-2 text-left font-medium md:table-cell">24h range</th>
               <th className="hidden px-4 py-2 text-right font-medium sm:table-cell">Volume</th>
             </tr>
@@ -45,6 +50,7 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
                   </td>
                   <td className="num px-4 py-3 text-right">{usd(t.price)}</td>
                   <td className={`num px-4 py-3 text-right ${t.change >= 0 ? "text-up" : "text-down"}`}>{pct(t.change)}</td>
+                  <td className="hidden px-4 py-2 xl:table-cell"><Sparkline values={sparks[t.symbol]} /></td>
                   <td className="hidden px-4 py-3 md:table-cell">
                     <div className="relative h-1.5 w-32 rounded-full bg-surface-2" title={`${usd(t.low)} to ${usd(t.high)}`}>
                       <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${pos}%` }} />
@@ -55,7 +61,7 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
               );
             })}
             {rows.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center text-muted">
+              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">
                 {tickers.length === 0 ? "Loading market data…" : "No coins match this filter."}
               </td></tr>
             )}

@@ -1,17 +1,10 @@
 "use client";
-import { useState } from "react";
+import { HOLDINGS } from "@/lib/holdings";
 import { pct, usd, type Ticker } from "@/lib/markets";
 
-// Sample holdings until accounts and the Supabase ledger are built.
-const HOLDINGS = [
-  { symbol: "BTC", qty: 0.25, color: "#10B981" },
-  { symbol: "ETH", qty: 3.2, color: "#3B82F6" },
-  { symbol: "SOL", qty: 40, color: "#8B5CF6" },
-  { symbol: "BNB", qty: 6, color: "#F59E0B" },
-];
+type Props = { tickers: Ticker[]; hidden: boolean; onToggle: () => void };
 
-export default function Portfolio({ tickers }: { tickers: Ticker[] }) {
-  const [hidden, setHidden] = useState(false);
+export default function Portfolio({ tickers, hidden, onToggle }: Props) {
   const assets = HOLDINGS.map((h) => {
     const t = tickers.find((x) => x.symbol === h.symbol);
     const value = t ? t.price * h.qty : 0;
@@ -26,7 +19,7 @@ export default function Portfolio({ tickers }: { tickers: Ticker[] }) {
     <section className="hero rounded-[24px] p-6 text-white">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm text-white/85">Net worth <span className="ml-1 rounded border border-white/40 px-1.5 py-0.5 text-xs">Demo portfolio</span></h2>
-        <button onClick={() => setHidden(!hidden)} aria-pressed={hidden} className="text-xs text-white/85 hover:text-white">{hidden ? "Show" : "Hide"} balances</button>
+        <button onClick={onToggle} aria-pressed={hidden} className="text-xs text-white/85 hover:text-white">{hidden ? "Show" : "Hide"} balances</button>
       </div>
       <p className="num mt-2 text-3xl font-bold">{money(total)}</p>
       <p className="num mt-1 inline-block rounded-full bg-black/25 px-3 py-0.5 text-sm">{total ? `${pct(delta)} (24h)` : "Loading…"}</p>
@@ -43,7 +36,7 @@ export default function Portfolio({ tickers }: { tickers: Ticker[] }) {
             <span className="font-medium">{a.symbol}</span>
             <span className="num text-xs text-white/85">{total ? `${((a.value / total) * 100).toFixed(1)}%` : ""}</span>
             <span className="num ml-auto">{money(a.value)}</span>
-                      </li>
+          </li>
         ))}
       </ul>
     </section>

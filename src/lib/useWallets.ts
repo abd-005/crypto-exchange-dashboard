@@ -20,12 +20,13 @@ export function useWallets() {
     // Balances come back as text so no decimals are lost. Row Level Security limits rows to this user.
     const [w, l] = await Promise.all([
       client.from("wallets").select("available:available_balance::text, locked:locked_balance::text, assets(symbol)").eq("wallet_type", "spot").order("asset_id"),
-      client.from("ledger_entries").select("id, entry_type, delta_available, created_at, wallets(assets(symbol))").order("id", { ascending: false }).limit(10),
+      client.from("ledger_entries").select("id, entry_type, delta_available, created_at, wallets(assets(symbol))").order("id", { ascending: false }).limit(20),
     ]);
     if (w.error || l.error) return setState("error");
     setWallets((w.data as unknown as (Omit<Wallet, "symbol"> & AssetRef)[]).map((r) => ({ symbol: r.assets.symbol, available: r.available, locked: r.locked })));
     setEntries((l.data as unknown as { id: number; entry_type: string; delta_available: number; created_at: string; wallets: AssetRef }[])
-      .map((r) => ({ id: r.id, type: r.entry_type, symbol: r.wallets.assets.symbol, amount: r.delta_available, at: r.created_at })));
+      .map((r) => ({ id: r.id, type: r.entry_type, symbol: r.wallets.assets.symbol, amount: r.delta_available, at: r.created_at }))
+      .filter((e) => e.amount !== 0).slice(0, 10));
     setState("ready");
   }, []);
 

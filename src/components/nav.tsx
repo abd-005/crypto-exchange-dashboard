@@ -1,7 +1,7 @@
 export const NAV: { label: string; href?: string; icon: string }[] = [
   { label: "Overview", href: "/dashboard", icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
   { label: "Markets", href: "/markets", icon: "M4 19V9M10 19V5M16 19v-7M21 19H3" },
-  { label: "Spot Trade", icon: "M7 4v16M17 4v16M5 8h4v7H5zM15 6h4v8h-4z" },
+  { label: "Spot Trade", href: "/trade", icon: "M7 4v16M17 4v16M5 8h4v7H5zM15 6h4v8h-4z" },
   { label: "Swap", href: "/swap", icon: "M4 8h15l-4-4M20 16H5l4 4" },
   { label: "Wallets", href: "/wallets", icon: "M3 7h16v12H3zM3 7l12-3v3M15 13h4" },
   { label: "Analytics", icon: "M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z" },

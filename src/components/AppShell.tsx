@@ -1,6 +1,7 @@
 ﻿"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import AccountMenu from "./AccountMenu";
 import CommandMenu from "./CommandMenu";
 import NotificationDrawer from "./NotificationDrawer";
@@ -19,6 +20,10 @@ function toggleSidebar() {
 
 export default function AppShell({ children, title, tickers, error }: { children: React.ReactNode; title: string; tickers: Ticker[]; error: boolean }) {
   const path = usePathname();
+  const mobileTabs = useRef<HTMLDivElement>(null);
+  const home = NAV.find((n) => n.href === "/dashboard")!;
+  // Each route starts with the first tabs visible; Home itself stays pinned outside the scroller.
+  useEffect(() => { if (mobileTabs.current) mobileTabs.current.scrollLeft = 0; }, [path]);
   const live = tickers.length > 0 && !error;
   const volume = tickers.reduce((s, t) => s + t.volume, 0);
   const btc = tickers.find((t) => t.symbol === "BTC");
@@ -88,13 +93,19 @@ export default function AppShell({ children, title, tickers, error }: { children
         </div>
       </div>
 
-      <nav aria-label="Mobile" className="scroll-thin fixed inset-x-0 bottom-0 z-20 flex justify-start gap-0 overflow-x-auto border-t border-line bg-surface p-2 md:hidden">
-        {NAV.filter((n) => n.href).map((n) => (
-          <Link key={n.label} href={n.href!} aria-current={n.href === path ? "page" : undefined}
-            className={`flex shrink-0 flex-col items-center gap-1 px-3 py-1 text-[11px] ${n.href === path ? "text-accent" : "text-muted"}`}>
-            <NavIcon d={n.icon} />{n.label}
-          </Link>
-        ))}
+      <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface p-2 md:hidden">
+        <Link href="/dashboard" aria-label="Home" aria-current={path === "/dashboard" ? "page" : undefined}
+          className={`flex shrink-0 flex-col items-center gap-1 border-r border-line px-3 py-1 text-[11px] ${path === "/dashboard" ? "text-accent" : "text-muted"}`}>
+          <NavIcon d={home.icon} />Home
+        </Link>
+        <div ref={mobileTabs} className="scroll-thin flex flex-1 gap-0 overflow-x-auto">
+          {NAV.filter((n) => n.href && n.href !== "/dashboard").map((n) => (
+            <Link key={n.label} href={n.href!} aria-current={n.href === path ? "page" : undefined}
+              className={`flex shrink-0 flex-col items-center gap-1 px-3 py-1 text-[11px] ${n.href === path ? "text-accent" : "text-muted"}`}>
+              <NavIcon d={n.icon} />{n.label}
+            </Link>
+          ))}
+        </div>
       </nav>
     </div>
   );

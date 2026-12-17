@@ -9,7 +9,7 @@ export type Order = {
 };
 
 // Loads the user's orders, and every few seconds asks the database to check open orders against the live price.
-export function useOrders(onFilled: () => void) {
+export function useOrders(onFilled: () => void, enabled = true) {
   const [orders, setOrders] = useState<Order[]>([]);
 
   const reload = useCallback(async () => {
@@ -22,6 +22,7 @@ export function useOrders(onFilled: () => void) {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const tick = async () => {
       const client = supabase();
       if (!client) return;
@@ -32,7 +33,7 @@ export function useOrders(onFilled: () => void) {
     tick();
     const id = setInterval(tick, 6000);
     return () => clearInterval(id);
-  }, [reload, onFilled]);
+  }, [reload, onFilled, enabled]);
 
   return { orders, reload };
 }

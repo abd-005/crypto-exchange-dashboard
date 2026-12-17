@@ -16,7 +16,7 @@ type OrderType = (typeof TYPES)[number][0];
 export default function Trade() {
   const { tickers, error } = useMarkets();
   const { state, wallets, reload: reloadWallets } = useWallets();
-  const { orders, reload: reloadOrders } = useOrders(reloadWallets);
+  const { orders, reload: reloadOrders } = useOrders(reloadWallets, state === "ready");
   const [symbol, setSymbol] = useState("BTC");
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [type, setType] = useState<OrderType>("market");

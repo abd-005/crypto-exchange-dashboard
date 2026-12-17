@@ -17,7 +17,7 @@ const SECURITY = [
 const FAQ = [
   { q: "Can I trade real money here?", a: "No. This is an early build that shows live market data. Trading and accounts are not open yet." },
   { q: "Where do the prices come from?", a: "Public Binance market data, with CoinGecko as a backup." },
-  { q: "Do I need an account?", a: "No. The markets, charts and demo dashboard are open to everyone." },
+  { q: "Do I need an account?", a: "No. The markets and charts are open to everyone. Sign up free to get test money for trading and swaps." },
 ];
 
 export default function Home() {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
@@ -33,6 +33,22 @@ export function useWallets() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is set after the request returns
     reload();
+  }, [reload]);
+
+  useEffect(() => {
+    const client = supabase();
+    if (!client) return;
+    let channel: ReturnType<typeof client.channel> | null = null;
+    client.auth.getSession().then(({ data }) => {
+      const uid = data.session?.user.id;
+      if (!uid) return;
+      // Realtime refreshes balances/ledger when DB changes (fills, swaps, faucet).
+      channel = client.channel(`wallets-${uid}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "wallets", filter: `user_id=eq.${uid}` }, () => { void reload(); })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "ledger_entries", filter: `user_id=eq.${uid}` }, () => { void reload(); })
+        .subscribe();
+    });
+    return () => { if (channel) void client.removeChannel(channel); };
   }, [reload]);
 
   return { state, wallets, entries, reload };

@@ -74,10 +74,10 @@ export default function AppShell({ children, title, tickers, error }: { children
 
           <div className="content">
             <header className="content-head">
-              <h1 className="mr-auto text-xl font-bold">{title}</h1>
-              <CommandMenu />
+              <h1 className="mr-auto text-lg font-bold md:text-xl">{title}</h1>
+              <span className="hidden sm:inline"><CommandMenu /></span>
               <NotificationDrawer />
-              <span className="flex items-center gap-2 text-xs text-muted">
+              <span className="hidden items-center gap-2 text-xs text-muted md:flex">
                 <span className={`h-2 w-2 rounded-full ${live ? "bg-up" : "bg-down"}`} />{live ? "Live" : "Reconnecting"}
               </span>
               <AccountMenu />
@@ -88,10 +88,10 @@ export default function AppShell({ children, title, tickers, error }: { children
         </div>
       </div>
 
-      <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-line bg-surface p-2 md:hidden">
+      <nav aria-label="Mobile" className="scroll-thin fixed inset-x-0 bottom-0 z-20 flex justify-start gap-0 overflow-x-auto border-t border-line bg-surface p-2 md:hidden">
         {NAV.filter((n) => n.href).map((n) => (
           <Link key={n.label} href={n.href!} aria-current={n.href === path ? "page" : undefined}
-            className={`flex flex-col items-center gap-1 px-4 py-1 text-xs ${n.href === path ? "text-accent" : "text-muted"}`}>
+            className={`flex shrink-0 flex-col items-center gap-1 px-3 py-1 text-[11px] ${n.href === path ? "text-accent" : "text-muted"}`}>
             <NavIcon d={n.icon} />{n.label}
           </Link>
         ))}

@@ -29,6 +29,9 @@ begin
   if v_pool is null or v_wallet is null then raise exception 'fixture missing'; end if;
 
   update public.wallets set available_balance = 1000, locked_balance = 0 where id = v_wallet;
+  -- Seed the matching ledger entry so the final ledger == wallet invariant is meaningful.
+  insert into public.ledger_entries (user_id, wallet_id, entry_type, delta_available, balance_after, ref_id)
+    values (v_u1, v_wallet, 'deposit', 1000, 1000, gen_random_uuid());
 
   -- stake 100 USDT as user 1
   perform set_config('request.jwt.claim.role', 'authenticated', true);

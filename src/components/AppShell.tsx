@@ -9,6 +9,8 @@ import ThemeToggle from "./ThemeToggle";
 import { NAV, NavIcon } from "./nav";
 import { compact, type Ticker } from "@/lib/markets";
 
+const HOME_ICON = "M3 11l9-8 9 8M5 10v10h14V10M9 20v-6h6v6";
+
 // The open/closed state lives on <html data-sidebar> and in localStorage.
 // CSS reads the attribute, so it is correct before React loads (no flash).
 function toggleSidebar() {
@@ -21,8 +23,7 @@ function toggleSidebar() {
 export default function AppShell({ children, title, tickers, error }: { children: React.ReactNode; title: string; tickers: Ticker[]; error: boolean }) {
   const path = usePathname();
   const mobileTabs = useRef<HTMLDivElement>(null);
-  const home = NAV.find((n) => n.href === "/dashboard")!;
-  // Each route starts with the first tabs visible; Home itself stays pinned outside the scroller.
+  // Each route starts with the first tabs visible; the public-home button stays pinned outside the scroller.
   useEffect(() => { if (mobileTabs.current) mobileTabs.current.scrollLeft = 0; }, [path]);
   const live = tickers.length > 0 && !error;
   const volume = tickers.reduce((s, t) => s + t.volume, 0);
@@ -94,12 +95,12 @@ export default function AppShell({ children, title, tickers, error }: { children
       </div>
 
       <nav aria-label="Mobile" className="fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-surface p-2 md:hidden">
-        <Link href="/dashboard" aria-label="Home" aria-current={path === "/dashboard" ? "page" : undefined}
-          className={`flex shrink-0 flex-col items-center gap-1 border-r border-line px-3 py-1 text-[11px] ${path === "/dashboard" ? "text-accent" : "text-muted"}`}>
-          <NavIcon d={home.icon} />Home
+        <Link href="/" aria-label="Home" title="Go to public homepage"
+          className="flex shrink-0 flex-col items-center gap-1 border-r border-line px-3 py-1 text-[11px] text-muted">
+          <NavIcon d={HOME_ICON} />Home
         </Link>
         <div ref={mobileTabs} className="scroll-thin flex flex-1 gap-0 overflow-x-auto">
-          {NAV.filter((n) => n.href && n.href !== "/dashboard").map((n) => (
+          {NAV.filter((n) => n.href).map((n) => (
             <Link key={n.label} href={n.href!} aria-current={n.href === path ? "page" : undefined}
               className={`flex shrink-0 flex-col items-center gap-1 px-3 py-1 text-[11px] ${n.href === path ? "text-accent" : "text-muted"}`}>
               <NavIcon d={n.icon} />{n.label}

@@ -1,8 +1,9 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AccountMenu from "./AccountMenu";
 import CommandMenu from "./CommandMenu";
+import NotificationDrawer from "./NotificationDrawer";
 import ThemeToggle from "./ThemeToggle";
 import { NAV, NavIcon } from "./nav";
 import { compact, type Ticker } from "@/lib/markets";
@@ -22,9 +23,9 @@ export default function AppShell({ children, title, tickers, error }: { children
   const volume = tickers.reduce((s, t) => s + t.volume, 0);
   const btc = tickers.find((t) => t.symbol === "BTC");
   const stats = [
-    { label: "24h volume", value: volume ? compact(volume) : "—" },
-    { label: "Gainers", value: tickers.length ? `${tickers.filter((t) => t.change > 0).length}/${tickers.length}` : "—" },
-    { label: "BTC share", value: btc && volume ? `${((btc.volume / volume) * 100).toFixed(1)}%` : "—" },
+    { label: "24h volume", value: volume ? compact(volume) : "â€”" },
+    { label: "Gainers", value: tickers.length ? `${tickers.filter((t) => t.change > 0).length}/${tickers.length}` : "â€”" },
+    { label: "BTC share", value: btc && volume ? `${((btc.volume / volume) * 100).toFixed(1)}%` : "â€”" },
   ];
 
   return (
@@ -75,6 +76,7 @@ export default function AppShell({ children, title, tickers, error }: { children
             <header className="content-head">
               <h1 className="mr-auto text-xl font-bold">{title}</h1>
               <CommandMenu />
+              <NotificationDrawer />
               <span className="flex items-center gap-2 text-xs text-muted">
                 <span className={`h-2 w-2 rounded-full ${live ? "bg-up" : "bg-down"}`} />{live ? "Live" : "Reconnecting"}
               </span>
@@ -97,3 +99,4 @@ export default function AppShell({ children, title, tickers, error }: { children
     </div>
   );
 }
+

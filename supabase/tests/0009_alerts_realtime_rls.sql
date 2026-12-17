@@ -72,10 +72,18 @@ begin
   perform set_config('request.jwt.claim.sub', '', true);
   perform set_config('request.jwt.claim.role', 'anon', true);
   set local role anon;
-  select count(*) into v_count from public.price_alerts where id = a_id;
-  if v_count <> 0 then raise exception 'anon alert read should be denied'; end if;
-  select count(*) into v_count from public.notifications where id = n_id;
-  if v_count <> 0 then raise exception 'anon notification read should be denied'; end if;
+  begin
+    select count(*) into v_count from public.price_alerts where id = a_id;
+    if v_count <> 0 then raise exception 'anon alert read should be denied'; end if;
+  exception when insufficient_privilege then
+    null; -- anon has no read privilege; denial is expected
+  end;
+  begin
+    select count(*) into v_count from public.notifications where id = n_id;
+    if v_count <> 0 then raise exception 'anon notification read should be denied'; end if;
+  exception when insufficient_privilege then
+    null; -- anon has no read privilege; denial is expected
+  end;
 
   -- ledger equals wallet sanity (relevant invariant)
   reset role;

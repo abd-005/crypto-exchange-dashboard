@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { points } from "@/components/Sparkline";
-import { HOLDINGS } from "@/lib/holdings";
+import type { Holding } from "@/lib/holdings";
 import { pct, usd, type Candle } from "@/lib/markets";
 
 const RANGES = [7, 30, 90];
@@ -9,15 +9,23 @@ type Day = { time: number; value: number };
 
 const date = (t: number) => new Date(t * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export default function Performance({ hidden }: { hidden: boolean }) {
+export default function Performance({ hidden, holdings }: { hidden: boolean; holdings: Holding[] }) {
   const [range, setRange] = useState(30);
   const [history, setHistory] = useState<Day[]>([]);
   const [failed, setFailed] = useState(false);
 
+  // A string key, so the chart reloads only when the holdings really change.
+  const key = holdings.map((h) => `${h.symbol}:${h.qty}`).join(",");
+  const hasCoins = holdings.some((h) => h.symbol !== "USDT");
+
   useEffect(() => {
+    const held = key ? key.split(",").map((part) => { const [symbol, qty] = part.split(":"); return { symbol, qty: Number(qty) }; }) : [];
+    const cash = held.find((h) => h.symbol === "USDT")?.qty ?? 0;
+    const coinsHeld = held.filter((h) => h.symbol !== "USDT");
+    if (!coinsHeld.length) return;
     let alive = true;
     Promise.all(
-      HOLDINGS.map(async (h) => {
+      coinsHeld.map(async (h) => {
         const res = await fetch(`/api/markets/klines?symbol=${h.symbol}&interval=1d`);
         if (!res.ok) throw new Error("unavailable");
         const candles: Candle[] = await res.json();
@@ -27,15 +35,15 @@ export default function Performance({ hidden }: { hidden: boolean }) {
       .then((coins) => {
         // Only keep days that every coin has, so the total is never partial.
         const days = [...coins[0].keys()].filter((t) => coins.every((c) => c.has(t))).sort((a, b) => a - b);
-        if (alive) setHistory(days.map((time) => ({ time, value: coins.reduce((s, c) => s + c.get(time)!, 0) })));
+        if (alive) setHistory(days.map((time) => ({ time, value: cash + coins.reduce((s, c) => s + c.get(time)!, 0) })));
       })
       .catch(() => alive && setFailed(true));
     return () => { alive = false; };
-  }, []);
+  }, [key]);
 
   const days = history.slice(-(range + 1));
   const values = days.map((d) => d.value);
-  const ready = days.length > 1;
+  const ready = hasCoins && days.length > 1;
   const change = ready ? ((values[values.length - 1] - values[0]) / values[0]) * 100 : 0;
   const money = (n: number) => (hidden ? "••••••" : usd(n));
   const line = ready ? points(values, 600, 160) : "";
@@ -52,7 +60,7 @@ export default function Performance({ hidden }: { hidden: boolean }) {
           ))}
         </div>
       </div>
-      <p className="mt-1 text-xs text-muted">What today&apos;s demo holdings were worth on past days</p>
+      <p className="mt-1 text-xs text-muted">What your current holdings were worth on past days</p>
 
       {ready ? (
         <>
@@ -71,7 +79,7 @@ export default function Performance({ hidden }: { hidden: boolean }) {
           </div>
         </>
       ) : (
-        <p className="grid h-40 place-items-center text-sm text-muted">{failed ? "History is unavailable right now." : "Loading history…"}</p>
+        <p className="grid h-40 place-items-center text-sm text-muted">{!hasCoins ? "Buy a coin to see how your portfolio performs." : failed ? "History is unavailable right now." : "Loading history…"}</p>
       )}
     </section>
   );

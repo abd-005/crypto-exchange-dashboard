@@ -35,6 +35,16 @@ test("login POST is rate limited", async ({ request }) => {
 });
 
 test("currency and layout preferences apply and persist", async ({ page }) => {
+  // Deterministic ticker so the test never depends on an external market API.
+  await page.route("**/api/markets", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([
+        { symbol: "BTC", name: "Bitcoin", price: 60000, change: 1.5, high: 61000, low: 59000, volume: 1_000_000 },
+      ]),
+    }),
+  );
   await page.goto("/markets");
   await page.locator('select[aria-label="Display currency"]:visible').selectOption("EUR");
   await page.locator('select[aria-label="Layout preset"]:visible').selectOption("compact");

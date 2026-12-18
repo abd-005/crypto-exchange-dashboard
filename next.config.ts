@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+﻿import type { NextConfig } from "next";
 
 // Fonts come from local @fontsource packages, so no external font origin is needed.
 // 'unsafe-inline' is required by Next.js' inline bootstrap and Supabase SSR styles.
@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
+    root: __dirname,
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
@@ -44,3 +45,4 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+

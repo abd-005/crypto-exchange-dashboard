@@ -277,15 +277,14 @@ begin
       where id = p_request_id;
   end if;
 
-  -- best-effort audit log (tolerant if audit_logs table missing in parallel-branch contexts)
+  -- best-effort audit log (tolerant; schema may differ across parallel branches)
   begin
     if to_regclass('public.audit_logs') is not null then
-      execute 'insert into public.audit_logs (actor_id, action, target_type, target_id, details) values ($1,$2,$3,$4,$5)'
-      using v_admin, 'withdrawal_review', 'deposit_withdrawals', p_request_id::text,
-        jsonb_build_object('status', v_status, 'notes', nullif(trim(coalesce(p_notes,'')),''), 'amount', v_req.amount, 'user_id', v_req.user_id);
+      execute 'insert into public.audit_logs (user_id, actor_id, action, entity_type, entity_id, metadata) values ($1,$2,$3,$4,$5,$6)'
+      using v_req.user_id, v_admin, 'withdrawal.reviewed', 'deposit_withdrawal', p_request_id,
+        jsonb_build_object('status', v_status, 'notes', nullif(trim(coalesce(p_notes,'')),''), 'amount', v_req.amount::text, 'user_id', v_req.user_id);
     end if;
   exception when others then
-    -- do not block money movement if audit logging shape differs
     null;
   end;
 
@@ -475,7 +474,7 @@ end $$;
 -- ---------- admin: audit log viewer (tolerant if audit_logs absent) ----------
 create or replace function public.admin_list_audit_logs(p_limit integer default 100)
 returns table (
-  id bigint,
+  id uuid,
   actor_id uuid,
   actor_email text,
   action text,
@@ -499,9 +498,9 @@ begin
       l.actor_id,
       u.email::text as actor_email,
       l.action::text,
-      coalesce(l.target_type::text, '') as target_type,
-      coalesce(l.target_id::text, '') as target_id,
-      coalesce(l.details, '{}'::jsonb) as details,
+      coalesce(l.entity_type::text, '') as target_type,
+      coalesce(l.entity_id::text, '') as target_id,
+      coalesce(l.metadata, '{}'::jsonb) as details,
       l.created_at
     from public.audit_logs l
     left join auth.users u on u.id = l.actor_id

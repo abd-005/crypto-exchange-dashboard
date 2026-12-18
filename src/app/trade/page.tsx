@@ -133,10 +133,12 @@ export default function Trade() {
               </form>
             )}
           </section>
-          <OrderBook symbol={activeSymbol} />
+          <OrderBook symbol={activeSymbol} onPick={(p) => setLimit(String(p))} />
         </div>
       </div>
     </AppShell>
   );
 }
-"
+
+
+

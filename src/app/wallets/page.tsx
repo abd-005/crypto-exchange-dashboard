@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import AccountGate from "@/components/AccountGate";
 import AppShell from "@/components/AppShell";
-import { usd } from "@/lib/markets";
+import { useDisplay } from "@/components/DisplayProvider";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
 import { useWallets } from "@/lib/useWallets";
@@ -12,6 +12,7 @@ type Tab = "deposit" | "withdraw" | "transfer" | "ledger";
 
 export default function Wallets() {
   const { tickers, error } = useMarkets();
+  const { money } = useDisplay();
   const { state, wallets, entries, reload } = useWallets(500);
   const [tab, setTab] = useState<Tab>("deposit");
   const [message, setMessage] = useState("");
@@ -100,7 +101,7 @@ export default function Wallets() {
         <div className="space-y-5">
           <section className="hero rounded-[24px] p-6 text-white">
             <h2 className="text-sm text-white/85">Spot balance (test money)</h2>
-            <p className="num mt-2 text-3xl font-bold">{tickers.length ? usd(total) : "—"}</p>
+            <p className="num mt-2 text-3xl font-bold">{tickers.length ? money(total) : "—"}</p>
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button onClick={claim} disabled={busy} className="rounded-full bg-black/30 px-4 py-2 text-sm font-bold disabled:opacity-60">
                 {busy ? "Working..." : "Get 1,000 test USDT"}
@@ -241,7 +242,7 @@ export default function Wallets() {
                     <td className="py-2 font-bold">{w.symbol}</td>
                     <td className="text-right">{Number(w.available).toLocaleString("en-US", { maximumFractionDigits: 8 })}</td>
                     <td className="text-right">{Number(w.locked).toLocaleString("en-US", { maximumFractionDigits: 8 })}</td>
-                    <td className="text-right">{price(w.symbol) ? usd((Number(w.available) + Number(w.locked)) * price(w.symbol)) : "—"}</td>
+                    <td className="text-right">{price(w.symbol) ? money((Number(w.available) + Number(w.locked)) * price(w.symbol)) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

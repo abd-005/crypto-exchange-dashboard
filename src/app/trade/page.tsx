@@ -4,7 +4,7 @@ import AccountGate from "@/components/AccountGate";
 import AppShell from "@/components/AppShell";
 import OrderBook from "@/components/OrderBook";
 import PriceChart from "@/components/PriceChart";
-import { usd } from "@/lib/markets";
+import { useDisplay } from "@/components/DisplayProvider";
 import { supabase } from "@/lib/supabase";
 import { useMarketPairs } from "@/lib/useMarketPairs";
 import { useMarkets } from "@/lib/useMarkets";
@@ -17,6 +17,7 @@ type OrderType = (typeof TYPES)[number][0];
 export default function Trade() {
   const { tickers, error } = useMarkets();
   const pairs = useMarketPairs();
+  const { money } = useDisplay();
   const { state, wallets, reload: reloadWallets } = useWallets();
   const { orders, reload: reloadOrders } = useOrders(reloadWallets, state === "ready");
   const [symbol, setSymbol] = useState("BTC");
@@ -85,7 +86,7 @@ export default function Trade() {
             <select aria-label="Coin" value={activeSymbol} onChange={(e) => setSymbol(e.target.value)} className="rounded-xl border border-line bg-surface-2 px-3 py-2 font-bold">
               {symbols.map((s) => <option key={s} value={s}>{s}/USDT</option>)}
             </select>
-            <span className="num text-lg font-bold">{market ? usd(market) : "-"}</span>
+            <span className="num text-lg font-bold">{market ? money(market) : "-"}</span>
           </div>
           <PriceChart symbol={activeSymbol} />
           {state === "ready" && (
@@ -105,35 +106,37 @@ export default function Trade() {
             </>
           )}
         </div>
-        <aside className="space-y-5">
-          {state !== "ready" ? <AccountGate state={state} /> : (
-            <form onSubmit={submit} className="card space-y-3 p-5">
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Side">
-                {(["buy", "sell"] as const).map((s) => (
-                  <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)}
-                    className={`rounded-full py-2 text-sm font-bold capitalize ${side === s ? (s === "buy" ? "bg-up text-accent-ink" : "bg-down text-white") : "bg-surface-2 text-muted"}`}>{s}</button>
-                ))}
-              </div>
-              <select aria-label="Order type" value={type} onChange={(e) => setType(e.target.value as OrderType)} className={field}>
-                {TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-              {type === "stop_limit" && <input aria-label="Stop price" placeholder="Stop price (USDT)" type="number" step="any" min="0" required value={stop} onChange={(e) => setStop(e.target.value)} className={field} />}
-              {type !== "market" && <input aria-label="Limit price" placeholder="Limit price (USDT)" type="number" step="any" min="0" required value={limit} onChange={(e) => setLimit(e.target.value)} className={field} />}
-              <input aria-label="Quantity" placeholder={`Quantity (${activeSymbol})`} type="number" step="any" min="0" required value={qty} onChange={(e) => setQty(e.target.value)} className={field} />
-              <p className="num flex justify-between text-xs text-muted">
-                <span>Available {side === "buy" ? `${held("USDT")} USDT` : `${held(activeSymbol)} ${activeSymbol}`}</span>
-                <span>Total {total > 0 ? usd(total) : "-"}</span>
-              </p>
-              <button disabled={busy} className={`w-full rounded-full py-2.5 font-bold disabled:opacity-60 ${side === "buy" ? "bg-up text-accent-ink" : "bg-down text-white"}`}>
-                {busy ? "Sending..." : `${side === "buy" ? "Buy" : "Sell"} ${activeSymbol}`}
-              </button>
-              <output className="block text-sm">{message}</output>
-              <p className="text-xs text-muted">Test money. 0.1% fee. Limit and stop-limit orders fill when the live price reaches them, checked every few seconds while this page is open.</p>
-            </form>
-          )}
-          <OrderBook symbol={activeSymbol} onPick={(price) => { if (type !== "market") setLimit(String(price)); }} />
-        </aside>
+
+        <div className="space-y-5">
+          <section className="card p-5">
+            <div className="grid grid-cols-2 gap-2">
+              {(["buy", "sell"] as const).map((s) => (
+                <button key={s} onClick={() => setSide(s)} className={`rounded-xl py-2 text-sm font-bold ${side === s ? (s === "buy" ? "bg-up text-white" : "bg-down text-white") : "bg-surface-2 text-muted"}`}>{s === "buy" ? "Buy" : "Sell"}</button>
+              ))}
+            </div>
+            {state !== "ready" ? <div className="mt-4"><AccountGate state={state} /></div> : (
+              <form onSubmit={submit} className="mt-4 space-y-3 text-sm">
+                <div className="flex gap-1 rounded-xl bg-surface-2 p-1">
+                  {TYPES.map(([v, label]) => <button key={v} type="button" onClick={() => setType(v)} className={`flex-1 rounded-lg py-1.5 ${type === v ? "bg-surface text-fg shadow" : "text-muted"}`}>{label}</button>)}
+                </div>
+                {type === "stop_limit" && <label className="block">Stop (USDT)<input required value={stop} onChange={(e) => setStop(e.target.value)} type="number" min="0" step="any" className={field} /></label>}
+                {type !== "market" && <label className="block">{type === "stop_limit" ? "Limit (USDT)" : "Price (USDT)"}<input required value={limit} onChange={(e) => setLimit(e.target.value)} type="number" min="0" step="any" className={field} /></label>}
+                <label className="block">Amount ({activeSymbol})<input required value={qty} onChange={(e) => setQty(e.target.value)} type="number" min="0" step="any" className={field} /></label>
+                <div className="num space-y-1 text-xs text-muted">
+                  <p className="flex justify-between"><span>Available</span><span>{side === "buy" ? `${held("USDT").toFixed(2)} USDT` : `${held(activeSymbol)} ${activeSymbol}`}</span></p>
+                  {type !== "market" && <p className="flex justify-between"><span>Total</span><span>{total ? money(total) : "-"}</span></p>}
+                </div>
+                <button disabled={busy} className={`w-full rounded-full py-3 font-bold disabled:opacity-60 ${side === "buy" ? "bg-up text-white" : "bg-down text-white"}`}>
+                  {busy ? "Placing..." : `${side === "buy" ? "Buy" : "Sell"} ${activeSymbol}`}
+                </button>
+                {message && <p role="status" className="text-muted">{message}</p>}
+              </form>
+            )}
+          </section>
+          <OrderBook symbol={activeSymbol} />
+        </div>
       </div>
     </AppShell>
   );
 }
+"

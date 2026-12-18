@@ -7,7 +7,9 @@ import CommandMenu from "./CommandMenu";
 import NotificationDrawer from "./NotificationDrawer";
 import ThemeToggle from "./ThemeToggle";
 import { NAV, NavIcon } from "./nav";
-import { compact, type Ticker } from "@/lib/markets";
+import { type Ticker } from "@/lib/markets";
+import DisplayControls from "./DisplayControls";
+import { useDisplay } from "./DisplayProvider";
 
 const HOME_ICON = "M3 11l9-8 9 8M5 10v10h14V10M9 20v-6h6v6";
 
@@ -22,6 +24,7 @@ function toggleSidebar() {
 
 export default function AppShell({ children, title, tickers, error }: { children: React.ReactNode; title: string; tickers: Ticker[]; error: boolean }) {
   const path = usePathname();
+  const { compactMoney } = useDisplay();
   const mobileTabs = useRef<HTMLDivElement>(null);
   // Each route starts with the first tabs visible; the public-home button stays pinned outside the scroller.
   useEffect(() => { if (mobileTabs.current) mobileTabs.current.scrollLeft = 0; }, [path]);
@@ -29,9 +32,9 @@ export default function AppShell({ children, title, tickers, error }: { children
   const volume = tickers.reduce((s, t) => s + t.volume, 0);
   const btc = tickers.find((t) => t.symbol === "BTC");
   const stats = [
-    { label: "24h volume", value: volume ? compact(volume) : "â€”" },
-    { label: "Gainers", value: tickers.length ? `${tickers.filter((t) => t.change > 0).length}/${tickers.length}` : "â€”" },
-    { label: "BTC share", value: btc && volume ? `${((btc.volume / volume) * 100).toFixed(1)}%` : "â€”" },
+    { label: "24h volume", value: volume ? compactMoney(volume) : "—" },
+    { label: "Gainers", value: tickers.length ? `${tickers.filter((t) => t.change > 0).length}/${tickers.length}` : "—" },
+    { label: "BTC share", value: btc && volume ? `${((btc.volume / volume) * 100).toFixed(1)}%` : "—" },
   ];
 
   return (
@@ -82,6 +85,7 @@ export default function AppShell({ children, title, tickers, error }: { children
             <header className="content-head">
               <h1 className="mr-auto text-lg font-bold md:text-xl">{title}</h1>
               <span className="hidden sm:inline"><CommandMenu /></span>
+              <DisplayControls />
               <NotificationDrawer />
               <span className="hidden items-center gap-2 text-xs text-muted md:flex">
                 <span className={`h-2 w-2 rounded-full ${live ? "bg-up" : "bg-down"}`} />{live ? "Live" : "Reconnecting"}

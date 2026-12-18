@@ -2,7 +2,8 @@
 import { useEffect, useState } from "react";
 import { points } from "@/components/Sparkline";
 import type { Holding } from "@/lib/holdings";
-import { pct, usd, type Candle } from "@/lib/markets";
+import { pct, type Candle } from "@/lib/markets";
+import { useDisplay } from "./DisplayProvider";
 
 const RANGES = [7, 30, 90];
 type Day = { time: number; value: number };
@@ -13,6 +14,7 @@ export default function Performance({ hidden, holdings }: { hidden: boolean; hol
   const [range, setRange] = useState(30);
   const [history, setHistory] = useState<Day[]>([]);
   const [failed, setFailed] = useState(false);
+  const { money: formatMoney } = useDisplay();
 
   // A string key, so the chart reloads only when the holdings really change.
   const key = holdings.map((h) => `${h.symbol}:${h.qty}`).join(",");
@@ -45,7 +47,7 @@ export default function Performance({ hidden, holdings }: { hidden: boolean; hol
   const values = days.map((d) => d.value);
   const ready = hasCoins && days.length > 1;
   const change = ready ? ((values[values.length - 1] - values[0]) / values[0]) * 100 : 0;
-  const money = (n: number) => (hidden ? "••••••" : usd(n));
+  const money = (n: number) => (hidden ? "••••••" : formatMoney(n));
   const line = ready ? points(values, 600, 160) : "";
 
   return (

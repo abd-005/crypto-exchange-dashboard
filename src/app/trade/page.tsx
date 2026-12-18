@@ -4,7 +4,8 @@ import AccountGate from "@/components/AccountGate";
 import AppShell from "@/components/AppShell";
 import OrderBook from "@/components/OrderBook";
 import PriceChart from "@/components/PriceChart";
-import { COINS, usd } from "@/lib/markets";
+import { COINS } from "@/lib/markets";
+import { useDisplay } from "@/components/DisplayProvider";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
 import { useOrders } from "@/lib/useOrders";
@@ -15,6 +16,7 @@ type OrderType = (typeof TYPES)[number][0];
 
 export default function Trade() {
   const { tickers, error } = useMarkets();
+  const { money } = useDisplay();
   const { state, wallets, reload: reloadWallets } = useWallets();
   const { orders, reload: reloadOrders } = useOrders(reloadWallets, state === "ready");
   const [symbol, setSymbol] = useState("BTC");
@@ -81,7 +83,7 @@ export default function Trade() {
             <select aria-label="Coin" value={symbol} onChange={(e) => setSymbol(e.target.value)} className="rounded-xl border border-line bg-surface-2 px-3 py-2 font-bold">
               {COINS.map((c) => <option key={c.symbol} value={c.symbol}>{c.symbol}/USDT</option>)}
             </select>
-            <span className="num text-lg font-bold">{market ? usd(market) : "—"}</span>
+            <span className="num text-lg font-bold">{market ? money(market) : "—"}</span>
           </div>
           <PriceChart symbol={symbol} />
           {state === "ready" && (
@@ -118,7 +120,7 @@ export default function Trade() {
               <input aria-label="Quantity" placeholder={`Quantity (${symbol})`} type="number" step="any" min="0" required value={qty} onChange={(e) => setQty(e.target.value)} className={field} />
               <p className="num flex justify-between text-xs text-muted">
                 <span>Available {side === "buy" ? `${held("USDT")} USDT` : `${held(symbol)} ${symbol}`}</span>
-                <span>Total {total > 0 ? usd(total) : "—"}</span>
+                <span>Total {total > 0 ? money(total) : "—"}</span>
               </p>
               <button disabled={busy} className={`w-full rounded-full py-2.5 font-bold disabled:opacity-60 ${side === "buy" ? "bg-up text-accent-ink" : "bg-down text-white"}`}>
                 {busy ? "Sending…" : `${side === "buy" ? "Buy" : "Sell"} ${symbol}`}

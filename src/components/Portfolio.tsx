@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { colorFor, type Holding } from "@/lib/holdings";
-import { pct, usd, type Ticker } from "@/lib/markets";
+import { pct, type Ticker } from "@/lib/markets";
+import { useDisplay } from "./DisplayProvider";
 
 type Props = {
   state: "loading" | "signed-out" | "ready" | "error";
@@ -14,6 +15,7 @@ type Props = {
 const button = "rounded-full bg-black/30 px-4 py-2 text-sm font-bold";
 
 export default function Portfolio({ state, holdings, tickers, hidden, onToggle }: Props) {
+  const { money: formatMoney } = useDisplay();
   const find = (s: string) => tickers.find((t) => t.symbol === s);
   const price = (s: string) => (s === "USDT" ? 1 : (find(s)?.price ?? 0));
   const assets = holdings
@@ -28,7 +30,7 @@ export default function Portfolio({ state, holdings, tickers, hidden, onToggle }
   const previous = assets.reduce((s, a) => s + a.previous, 0);
   const delta = previous ? ((total - previous) / previous) * 100 : 0;
   const btc = price("BTC");
-  const money = (n: number) => (!priced ? "—" : hidden ? "••••••" : usd(n));
+  const money = (n: number) => (!priced ? "—" : hidden ? "••••••" : formatMoney(n));
 
   const head = (
     <div className="flex items-center justify-between gap-2">

@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import CoinSpotlight from "@/components/landing/CoinSpotlight";
+import DisplayControls from "@/components/DisplayControls";
+import { useDisplay } from "@/components/DisplayProvider";
 import MarketRibbon from "@/components/MarketRibbon";
 import MarketTable from "@/components/MarketTable";
 import ThemeToggle from "@/components/ThemeToggle";
-import { compact } from "@/lib/markets";
 import { useMarkets } from "@/lib/useMarkets";
 
 // Only describes what exists today or is clearly marked as planned.
@@ -22,11 +23,12 @@ const FAQ = [
 
 export default function Home() {
   const { tickers, error } = useMarkets();
+  const { compactMoney } = useDisplay();
   const [symbol, setSymbol] = useState("BTC");
   const volume = tickers.reduce((s, t) => s + t.volume, 0);
   const stats = [
     { label: "Coins", value: tickers.length || "—" },
-    { label: "24h volume", value: volume ? compact(volume) : "—" },
+    { label: "24h volume", value: volume ? compactMoney(volume) : "—" },
     { label: "Rising", value: tickers.length ? tickers.filter((t) => t.change > 0).length : "—" },
   ];
 
@@ -44,6 +46,7 @@ export default function Home() {
             <a href="#faq" className="hover:text-fg">FAQ</a>
           </nav>
           <div className="ml-auto flex items-center gap-3 md:ml-7">
+            <DisplayControls />
             <ThemeToggle />
             <Link href="/dashboard" className="rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-ink">Open dashboard</Link>
           </div>

@@ -3,17 +3,19 @@ import Link from "next/link";
 import { useState } from "react";
 import AccountGate from "@/components/AccountGate";
 import AppShell from "@/components/AppShell";
-import { pct, usd } from "@/lib/markets";
+import { pct } from "@/lib/markets";
+import { useDisplay } from "@/components/DisplayProvider";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
 import { usePnl } from "@/lib/usePnl";
 import { useWallets } from "@/lib/useWallets";
 
 const tone = (n: number) => (n > 0 ? "text-up" : n < 0 ? "text-down" : "");
-const signed = (n: number) => `${n > 0 ? "+" : ""}${usd(n)}`;
 
 export default function Analytics() {
   const { tickers, error } = useMarkets();
+  const { fiat, money } = useDisplay();
+  const signed = (n: number) => `${n > 0 ? "+" : ""}${money(n)}`;
   const { state } = useWallets();
   const { rows, failed } = usePnl(state === "ready");
   const [note, setNote] = useState("");
@@ -104,8 +106,8 @@ export default function Analytics() {
                   <tr key={a.symbol} className="border-t border-line">
                     <td className="py-2 font-bold">{a.symbol}</td>
                     <td className="text-right">{a.units.toLocaleString("en-US", { maximumFractionDigits: 8 })}</td>
-                    <td className="text-right">{a.units > 0 ? usd(a.avg_cost) : "—"}</td>
-                    <td className="text-right">{priced && a.units > 0 ? usd(a.value) : "—"}</td>
+                    <td className="text-right">{a.units > 0 ? money(a.avg_cost) : "—"}</td>
+                    <td className="text-right">{priced && a.units > 0 ? money(a.value) : "—"}</td>
                     <td className={`text-right ${tone(a.unrealized)}`}>{priced && a.units > 0 ? signed(a.unrealized) : "—"}</td>
                     <td className={`text-right ${tone(a.roi)}`}>{priced && a.units > 0 ? pct(a.roi) : "—"}</td>
                     <td className={`text-right ${tone(a.realized_pnl)}`}>{signed(a.realized_pnl)}</td>
@@ -113,7 +115,7 @@ export default function Analytics() {
                 ))}
               </tbody>
             </table>
-            <p className="mt-3 text-xs text-muted">Weighted-average cost, valued in USDT. Spot orders and swaps both count; fees reduce profit.</p>
+            <p className="mt-3 text-xs text-muted">Weighted-average cost, valued in USDT and displayed in {fiat}. Spot orders and swaps both count; fees reduce profit.</p>
           </section>
         </div>
       )}

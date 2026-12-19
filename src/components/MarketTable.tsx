@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { compact, pct, usd, type Ticker } from "@/lib/markets";
+import { pct, type Ticker } from "@/lib/markets";
+import { useDisplay } from "./DisplayProvider";
 import Sparkline from "@/components/Sparkline";
 import { useSparklines } from "@/lib/useSparklines";
 import { useFavorites } from "@/lib/useFavorites";
@@ -9,6 +10,7 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
   const [query, setQuery] = useState("");
   const { favs, toggle: toggleFav } = useFavorites();
   const [onlyFavs, setOnlyFavs] = useState(false);
+  const { money, compactMoney } = useDisplay();
 
   const sparks = useSparklines();
 
@@ -48,15 +50,15 @@ export default function MarketTable({ tickers, onSelect }: { tickers: Ticker[]; 
                     {onSelect ? <button onClick={() => onSelect(t.symbol)} className="font-semibold hover:text-accent">{t.symbol}</button> : <span className="font-semibold">{t.symbol}</span>}
                     <span className="ml-2 hidden text-muted sm:inline">{t.name}</span>
                   </td>
-                  <td className="num px-4 py-3 text-right">{usd(t.price)}</td>
+                  <td className="num px-4 py-3 text-right">{money(t.price)}</td>
                   <td className={`num px-4 py-3 text-right ${t.change >= 0 ? "text-up" : "text-down"}`}>{pct(t.change)}</td>
                   <td className="hidden px-4 py-2 xl:table-cell"><Sparkline values={sparks[t.symbol]} /></td>
                   <td className="hidden px-4 py-3 md:table-cell">
-                    <div className="relative h-1.5 w-32 rounded-full bg-surface-2" title={`${usd(t.low)} to ${usd(t.high)}`}>
+                    <div className="relative h-1.5 w-32 rounded-full bg-surface-2" title={`${money(t.low)} to ${money(t.high)}`}>
                       <div className="h-full rounded-full bg-accent transition-[width] duration-200" style={{ width: `${pos}%` }} />
                     </div>
                   </td>
-                  <td className="num hidden px-4 py-3 text-right text-muted sm:table-cell">{compact(t.volume)}</td>
+                  <td className="num hidden px-4 py-3 text-right text-muted sm:table-cell">{compactMoney(t.volume)}</td>
                 </tr>
               );
             })}

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
-import { pct, usd, type Ticker } from "@/lib/markets";
+import { pct, type Ticker } from "@/lib/markets";
+import { useDisplay } from "./DisplayProvider";
 import { useFavorites } from "@/lib/useFavorites";
 
 const TABS = ["Gainers", "Losers", "Favorites"] as const;
@@ -8,6 +9,7 @@ const TABS = ["Gainers", "Losers", "Favorites"] as const;
 export default function Watchlist({ tickers, onSelect }: { tickers: Ticker[]; onSelect: (s: string) => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("Gainers");
   const { favs } = useFavorites();
+  const { money } = useDisplay();
   const rows =
     tab === "Gainers" ? tickers.filter((t) => t.change > 0).sort((a, b) => b.change - a.change)
     : tab === "Losers" ? tickers.filter((t) => t.change < 0).sort((a, b) => a.change - b.change)
@@ -28,7 +30,7 @@ export default function Watchlist({ tickers, onSelect }: { tickers: Ticker[]; on
             <button onClick={() => onSelect(t.symbol)} className="pod text-sm">
               <span className="pod-body">
                 <span className="font-semibold">{t.symbol}</span>
-                <span className="num ml-auto">{usd(t.price)}</span>
+                <span className="num ml-auto">{money(t.price)}</span>
                 <span className={`num text-xs ${t.change >= 0 ? "text-up" : "text-down"}`}>{pct(t.change)}</span>
               </span>
               <span className="pod-btn" aria-hidden="true">↗</span>

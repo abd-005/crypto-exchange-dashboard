@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
-import { usd } from "@/lib/markets";
+import { useDisplay } from "./DisplayProvider";
 
 type Row = { price: number; qty: number };
 
 export default function OrderBook({ symbol, onPick }: { symbol: string; onPick: (price: number) => void }) {
   const [book, setBook] = useState<{ symbol: string; bids: Row[]; asks: Row[] } | null>(null);
+  const { money } = useDisplay();
 
   useEffect(() => {
     let active = true;
@@ -30,7 +31,7 @@ export default function OrderBook({ symbol, onPick }: { symbol: string; onPick: 
     <li key={r.price}>
       <button onClick={() => onPick(r.price)} className="num relative flex w-full justify-between px-2 py-0.5 text-xs hover:bg-surface-2">
         <span aria-hidden="true" className="absolute inset-y-0 right-0 opacity-15" style={{ width: `${(r.qty / max) * 100}%`, background: color }} />
-        <span style={{ color }}>{usd(r.price)}</span><span className="relative">{r.qty}</span>
+        <span style={{ color }}>{money(r.price)}</span><span className="relative">{r.qty}</span>
       </button>
     </li>
   ));

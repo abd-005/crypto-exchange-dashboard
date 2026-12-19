@@ -213,5 +213,5 @@ begin
     'available_balance', v_balance
   );
 end $$;
-revoke execute on function public.request_withdrawal(text, text, numeric) from public, anon;
-grant execute on function public.request_withdrawal(text, text, numeric) to authenticated;
+revoke execute on function public.request_withdrawal(text, numeric, text) from public, anon;
+grant execute on function public.request_withdrawal(text, numeric, text) to authenticated;

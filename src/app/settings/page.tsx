@@ -32,6 +32,11 @@ type Audit = {
   created_at: string;
 };
 type Notice = { text: string; error: boolean };
+type RecoveryCodesApi = {
+  getStatus?: () => Promise<{ data: { total: number; remaining: number } | null; error: { message: string } | null }>;
+  generate?: (params?: { friendlyName?: string }) => Promise<{ data: { codes: string[] } | null; error: { message: string } | null }>;
+  regenerate?: () => Promise<{ data: { codes: string[] } | null; error: { message: string } | null }>;
+};
 
 const SCOPES = ["read", "trade", "withdraw"];
 
@@ -53,6 +58,13 @@ export default function Settings() {
   const [newKey, setNewKey] = useState<{ key: string; name: string } | null>(null);
   const [audit, setAudit] = useState<Audit[]>([]);
   const [busy, setBusy] = useState("");
+  const [supportOpen, setSupportOpen] = useState(false);
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportBody, setSupportBody] = useState("");
+  const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
+  const [recoveryStatus, setRecoveryStatus] = useState<{ total: number; remaining: number } | null>(null);
+  const [recoveryAvailable, setRecoveryAvailable] = useState<boolean | null>(null);
+  const [sessionInfo, setSessionInfo] = useState<{ idHint: string; createdAt: string | null; lastSignInAt: string | null } | null>(null);
 
   const field = "mt-1 w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm";
   const button = "rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink disabled:opacity-60";
@@ -77,6 +89,30 @@ export default function Settings() {
 
     setUserId(auth.session.user.id);
     setEmail(auth.session.user.email ?? "");
+    // This SDK version has no auth.listSessions(). Never fabricate device metadata;
+    // show the current session only, using facts from getSession().
+    setSessionInfo({
+      idHint: auth.session.access_token.slice(-8),
+      createdAt: auth.session.user.created_at ?? null,
+      lastSignInAt: auth.session.user.last_sign_in_at ?? null,
+    });
+    const recovery = (client.auth.mfa as unknown as { recoveryCodes?: RecoveryCodesApi }).recoveryCodes;
+    const supported = typeof recovery?.getStatus === "function";
+    setRecoveryAvailable(supported);
+    if (supported && recovery?.getStatus) {
+      try {
+        const status = await recovery.getStatus();
+        if (!status.error && status.data) {
+          setRecoveryStatus(status.data);
+          setRecoveryAvailable(true);
+        } else {
+          setRecoveryAvailable(false);
+        }
+      } catch {
+        // The method exists in types but this project has not enabled the experimental feature.
+        setRecoveryAvailable(false);
+      }
+    }
     if (p.data) setProfile({
       full_name: p.data.full_name ?? "",
       preferred_fiat: p.data.preferred_fiat,
@@ -130,6 +166,56 @@ export default function Settings() {
     await run("devices", async () => {
       const { error: failed } = await supabase()!.auth.signOut({ scope: "others" });
       show(failed ? failed.message : "All other devices have been signed out.", !!failed);
+    });
+  }
+
+  async function revokeSession(idHint: string) {
+    // listSessions() is not available in the installed SDK. Only the current session
+    // is shown, so revoking it would sign the user out of this browser.
+    await run(`session:${idHint}`, async () => {
+      const { error: failed } = await supabase()!.auth.signOut({ scope: "local" });
+      show(failed ? failed.message : "Current session revoked. You have been signed out.", !!failed);
+      if (!failed) {
+        setSessionInfo(null);
+        setState("signed-out");
+      }
+    });
+  }
+
+  async function sendSupport(e: React.FormEvent) {
+    e.preventDefault();
+    // SMTP is not configured. Fail gracefully without pretending to send.
+    show("Support email is not configured yet. Please try again once support is enabled.", true);
+    setSupportOpen(false);
+    setSupportSubject("");
+    setSupportBody("");
+  }
+
+  async function generateRecoveryCodes(regenerate = false) {
+    const client = supabase();
+    if (!client) return show("Sign in to manage recovery codes.", true);
+    const recovery = (client.auth.mfa as unknown as { recoveryCodes?: RecoveryCodesApi }).recoveryCodes;
+    if (!recovery) return show("Recovery codes are not available in this Supabase Auth version.", true);
+    await run("recovery", async () => {
+      try {
+        const result = regenerate
+          ? recovery.regenerate
+            ? await recovery.regenerate()
+            : { data: null, error: { message: "Recovery code regeneration is not available in this Supabase Auth version." } }
+          : recovery.generate
+            ? await recovery.generate({ friendlyName: "Nexa Recovery Codes" })
+            : { data: null, error: { message: "Recovery codes are not available in this Supabase Auth version." } };
+        if (result.error) return show(result.error.message, true);
+        if (!result.data?.codes?.length) return show("Recovery codes are not available in this Supabase Auth version.", true);
+        setRecoveryCodes(result.data.codes);
+        setRecoveryStatus({ total: result.data.codes.length, remaining: result.data.codes.length });
+        setRecoveryAvailable(true);
+        show("Store these recovery codes somewhere safe. They are shown only once.");
+      } catch {
+        // Experimental flag not enabled in this client.
+        setRecoveryAvailable(false);
+        show("Recovery codes are not available in this Supabase Auth version.", true);
+      }
     });
   }
 
@@ -219,6 +305,7 @@ export default function Settings() {
               <div className="ml-auto flex flex-wrap gap-2">
                 <Link href="/settings/kyc" className={secondary}>KYC verification</Link>
                 <Link href="/admin" className={secondary}>Admin console</Link>
+                <button type="button" onClick={() => setSupportOpen(true)} className={secondary}>Support</button>
               </div>
             </div>
             {notice && <p role="alert" className={`mt-4 rounded-lg border px-3 py-2 text-sm ${notice.error ? "border-down/30 text-down" : "border-up/30 text-up"}`}>{notice.text}</p>}
@@ -256,9 +343,39 @@ export default function Settings() {
           </section>
 
           <section className="card p-5">
-            <h3 className="text-base font-bold">Devices</h3>
-            <p className="mt-1 text-sm text-muted">Sign out every other browser or device. This device stays signed in.</p>
-            <button onClick={signOutOthers} disabled={busy === "devices"} className={`mt-4 ${secondary}`}>{busy === "devices" ? "Signing out..." : "Sign out other devices"}</button>
+            <h3 className="text-base font-bold">Devices &amp; sessions</h3>
+            <p className="mt-1 text-sm text-muted">This SDK cannot list sessions, so only the current session is shown. Device names and locations are never invented.</p>
+            {sessionInfo ? (
+              <div className="mt-4 rounded-xl border border-up/40 bg-up/5 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div>
+                    <p className="text-sm font-medium">Current session</p>
+                    <p className="num mt-1 text-xs text-muted">ID ending ...{sessionInfo.idHint}</p>
+                    <p className="mt-1 text-xs text-muted">
+                      Last sign-in: {sessionInfo.lastSignInAt ? new Date(sessionInfo.lastSignInAt).toLocaleString() : "Not available"}
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      Account created: {sessionInfo.createdAt ? new Date(sessionInfo.createdAt).toLocaleDateString() : "Not available"}
+                    </p>
+                  </div>
+                  <div className="ml-auto flex flex-wrap gap-3">
+                    <span className="rounded-full bg-up/15 px-3 py-1 text-xs font-bold text-up">This browser</span>
+                    <button onClick={() => revokeSession(sessionInfo.idHint)} disabled={busy === `session:${sessionInfo.idHint}`} className="text-xs text-down">
+                      {busy === `session:${sessionInfo.idHint}` ? "Revoking..." : "Revoke this session"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-muted">No active session found.</p>
+            )}
+            <p className="mt-4 text-xs text-muted">You can still sign out every other browser or device at once.</p>
+            <button onClick={signOutOthers} disabled={busy === "devices"} className={`mt-2 ${secondary}`}>{busy === "devices" ? "Signing out..." : "Sign out other devices"}</button>
+          </section>
+
+          <section className="card p-5">
+            <h3 className="text-base font-bold">Trusted devices</h3>
+            <p className="mt-1 text-sm text-muted">Trusted-device management is not available in this Supabase Auth version. Use ?Sign out other devices? to remove sessions you do not recognize.</p>
           </section>
 
           <section className="card p-5">
@@ -321,6 +438,38 @@ export default function Settings() {
                 ))}
               </div>
             )}
+
+            <div className="mt-5 rounded-xl border border-line bg-surface-2 p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <div>
+                  <p className="text-sm font-medium">2FA recovery codes</p>
+                  <p className="mt-1 text-xs text-muted">Use a recovery code if you lose access to your authenticator app.</p>
+                </div>
+                {recoveryStatus && <span className="ml-auto rounded-full bg-up/15 px-3 py-1 text-xs font-bold text-up">{recoveryStatus.remaining} of {recoveryStatus.total} remaining</span>}
+              </div>
+              {recoveryAvailable === false ? (
+                <p className="mt-3 text-sm text-muted">Recovery codes are not available in this Supabase Auth version.</p>
+              ) : (
+                <div className="mt-3 flex flex-wrap gap-3">
+                  <button onClick={() => generateRecoveryCodes(false)} disabled={busy === "recovery" || !verified} className={button}>
+                    {busy === "recovery" ? "Generating..." : "Generate recovery codes"}
+                  </button>
+                  {recoveryStatus && (
+                    <button onClick={() => generateRecoveryCodes(true)} disabled={busy === "recovery"} className={secondary}>Regenerate codes</button>
+                  )}
+                </div>
+              )}
+              {!verified && <p className="mt-2 text-xs text-muted">Enable an authenticator first to generate recovery codes.</p>}
+              {recoveryCodes && (
+                <div className="mt-4 rounded-lg border border-up/30 bg-up/5 p-4">
+                  <p className="text-sm font-medium">Save these now. They are shown only once.</p>
+                  <ul className="num mt-3 grid gap-2 sm:grid-cols-2">
+                    {recoveryCodes.map((value) => <li key={value} className="rounded border border-line bg-surface px-3 py-2 text-sm">{value}</li>)}
+                  </ul>
+                  <button onClick={() => setRecoveryCodes(null)} className={`mt-3 ${secondary}`}>I have saved these codes</button>
+                </div>
+              )}
+            </div>
           </section>
 
           <section className="card p-5">
@@ -389,6 +538,26 @@ export default function Settings() {
               </table>
             </div>
           </section>
+        </div>
+      )}
+
+      {supportOpen && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-5" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSupportOpen(false); }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="support-title" className="card w-full max-w-md p-5">
+            <div className="flex items-center gap-3">
+              <h2 id="support-title" className="text-base font-bold">Contact support</h2>
+              <button onClick={() => setSupportOpen(false)} aria-label="Close support" className="ml-auto text-muted hover:text-accent">?</button>
+            </div>
+            <p className="mt-1 text-sm text-muted">Support email is not configured yet. This form cannot send messages right now.</p>
+            <form onSubmit={sendSupport} className="mt-4 space-y-3">
+              <label className="block text-sm">Subject<input value={supportSubject} onChange={(e) => setSupportSubject(e.target.value)} required className={field} /></label>
+              <label className="block text-sm">Message<textarea value={supportBody} onChange={(e) => setSupportBody(e.target.value)} required rows={4} className={field} /></label>
+              <div className="flex flex-wrap gap-3">
+                <button className={button}>Send message</button>
+                <button type="button" onClick={() => setSupportOpen(false)} className={secondary}>Cancel</button>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </AppShell>

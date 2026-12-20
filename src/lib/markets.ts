@@ -1,4 +1,4 @@
-export const COINS = [
+﻿export const COINS = [
   { symbol: "BTC", name: "Bitcoin", gecko: "bitcoin" },
   { symbol: "ETH", name: "Ethereum", gecko: "ethereum" },
   { symbol: "BNB", name: "BNB", gecko: "binancecoin" },
@@ -11,7 +11,18 @@ export const COINS = [
   { symbol: "DOT", name: "Polkadot", gecko: "polkadot" },
 ] as const;
 
-export type Ticker = { symbol: string; name: string; price: number; change: number; high: number; low: number; volume: number };
+export type Ticker = {
+  symbol: string;
+  name: string;
+  price: number;
+  change: number;
+  high: number;
+  low: number;
+  volume: number;
+  change1h?: number;
+  change7d?: number;
+  marketCap?: number;
+};
 export type Candle = { time: number; open: number; high: number; low: number; close: number };
 
 export const FIATS = ["USD", "EUR", "GBP", "BDT"] as const;

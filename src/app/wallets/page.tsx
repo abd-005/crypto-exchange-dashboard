@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AccountGate from "@/components/AccountGate";
 import AppShell from "@/components/AppShell";
 import { useDisplay } from "@/components/DisplayProvider";
@@ -9,6 +9,34 @@ import { useMarkets } from "@/lib/useMarkets";
 import { useWallets } from "@/lib/useWallets";
 
 type Tab = "deposit" | "withdraw" | "transfer" | "ledger";
+type WithdrawStep = "form" | "review" | "result";
+type Whitelist = Record<string, string[]>;
+
+const WHITELIST_KEY = "nexa.withdraw.whitelist.v1";
+
+function loadWhitelist(): Whitelist {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(WHITELIST_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+    const out: Whitelist = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof k === "string" && Array.isArray(v)) {
+        out[k] = v.filter((x): x is string => typeof x === "string" && x.trim().length > 0);
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+function saveWhitelist(value: Whitelist) {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(WHITELIST_KEY, JSON.stringify(value));
+}
 
 export default function Wallets() {
   const { tickers, error } = useMarkets();
@@ -24,6 +52,22 @@ export default function Wallets() {
   const [hideZero, setHideZero] = useState(false);
   const [ledgerType, setLedgerType] = useState("all");
   const [ledgerSymbol, setLedgerSymbol] = useState("all");
+  const [whitelist, setWhitelist] = useState<Whitelist>({});
+  const [whitelistReady, setWhitelistReady] = useState(false);
+  const [newWhitelistAddress, setNewWhitelistAddress] = useState("");
+  const [withdrawStep, setWithdrawStep] = useState<WithdrawStep>("form");
+  const [withdrawResult, setWithdrawResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    // One-time client-only hydration from localStorage; avoids SSR mismatch.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setWhitelist(loadWhitelist());
+    setWhitelistReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (whitelistReady) saveWhitelist(whitelist);
+  }, [whitelist, whitelistReady]);
 
   const price = (s: string) => (s === "USDT" ? 1 : (tickers.find((t) => t.symbol === s)?.price ?? 0));
   const total = wallets.reduce((sum, w) => sum + (Number(w.available) + Number(w.locked)) * price(w.symbol), 0);
@@ -33,7 +77,18 @@ export default function Wallets() {
     () => entries.filter((e) => (ledgerType === "all" || e.type === ledgerType) && (ledgerSymbol === "all" || e.symbol === ledgerSymbol)),
     [entries, ledgerType, ledgerSymbol],
   );
+  const savedAddresses = whitelist[symbol] ?? [];
   const field = "rounded-xl border border-line bg-surface-2 px-3 py-2";
+
+  function resetWithdrawFlow() {
+    setWithdrawStep("form");
+    setWithdrawResult(null);
+  }
+
+  function selectSymbol(next: string) {
+    setSymbol(next);
+    resetWithdrawFlow();
+  }
 
   async function claim() {
     setBusy(true);
@@ -52,16 +107,64 @@ export default function Wallets() {
     setBusy(false);
   }
 
-  async function submitWithdraw(e: React.FormEvent) {
+  function saveAddressToWhitelist(value: string) {
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    setWhitelist((prev) => {
+      const existing = prev[symbol] ?? [];
+      if (existing.includes(trimmed)) return prev;
+      return { ...prev, [symbol]: [...existing, trimmed] };
+    });
+    setNewWhitelistAddress("");
+    setMessage(`Saved ${symbol} withdrawal address to whitelist.`);
+  }
+
+  function removeWhitelistedAddress(value: string) {
+    setWhitelist((prev) => {
+      const existing = prev[symbol] ?? [];
+      return { ...prev, [symbol]: existing.filter((a) => a !== value) };
+    });
+    if (address === value) setAddress("");
+    setMessage("Removed address from whitelist.");
+  }
+
+  function beginWithdrawReview(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
-    const { data, error: failed } = await supabase()!.rpc("request_withdrawal", { p_symbol: symbol, p_amount: amount, p_address: address });
-    setMessage(failed ? failed.message : `Withdrawal pending for ${amount} ${symbol}.`);
-    if (!failed) {
-      const row = data as { request_id?: string } | null;
-      if (row?.request_id) setAddress("");
-      setAmount("");
+    setMessage("");
+    setWithdrawResult(null);
+    const amt = Number(amount);
+    const available = Number(selected?.available ?? 0);
+    if (!amount || !Number.isFinite(amt) || amt <= 0) {
+      setMessage("Enter a valid withdrawal amount.");
+      return;
     }
+    if (amt > available) {
+      setMessage(`Amount exceeds available ${symbol} balance.`);
+      return;
+    }
+    if (!address.trim()) {
+      setMessage("Enter a destination address.");
+      return;
+    }
+    setWithdrawStep("review");
+  }
+
+  async function confirmWithdraw() {
+    setBusy(true);
+    setMessage("");
+    const { data, error: failed } = await supabase()!.rpc("request_withdrawal", { p_symbol: symbol, p_amount: amount, p_address: address });
+    if (failed) {
+      setWithdrawResult({ ok: false, text: failed.message });
+      setWithdrawStep("result");
+      setBusy(false);
+      return;
+    }
+    const row = data as { request_id?: string } | null;
+    const ref = row?.request_id ? ` Request ID: ${row.request_id}.` : "";
+    setWithdrawResult({ ok: true, text: `Withdrawal pending for ${amount} ${symbol} to ${address}.${ref}` });
+    setWithdrawStep("result");
+    setAmount("");
+    // keep address selected for convenience (it's whitelisted/used) but user can clear
     await reload();
     setBusy(false);
   }
@@ -114,7 +217,7 @@ export default function Wallets() {
           <section className="card p-5">
             <div className="mb-4 flex flex-wrap gap-2">
               {tabs.map((t) => (
-                <button key={t.id} onClick={() => { setTab(t.id); setMessage(""); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === t.id ? "bg-accent text-accent-ink" : "border border-line bg-surface-2"}`}>
+                <button key={t.id} onClick={() => { setTab(t.id); setMessage(""); resetWithdrawFlow(); }} className={`rounded-full px-4 py-2 text-sm font-bold ${tab === t.id ? "bg-accent text-accent-ink" : "border border-line bg-surface-2"}`}>
                   {t.label}
                 </button>
               ))}
@@ -124,8 +227,8 @@ export default function Wallets() {
               <div className="space-y-4">
                 <p className="text-sm text-muted">Sandbox deposit: generate an address for the selected asset. Real chain deposits are not enabled in this demo.</p>
                 <div className="flex flex-wrap gap-2">
-                  <select aria-label="Deposit asset" value={symbol} onChange={(e) => setSymbol(e.target.value)} className={field}>
-                    {wallets.map((w) => <option key={w.symbol}>{w.symbol}</option>)}
+                  <select aria-label="Deposit asset" value={symbol} onChange={(e) => selectSymbol(e.target.value)} className={field}>
+                    {wallets.map((w) => <option key={w.symbol} value={w.symbol}>{w.symbol}</option>)}
                   </select>
                   <button onClick={ensureAddress} disabled={busy} className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink disabled:opacity-60">Get deposit address</button>
                 </div>
@@ -137,26 +240,109 @@ export default function Wallets() {
             )}
 
             {tab === "withdraw" && (
-              <form onSubmit={submitWithdraw} className="max-w-lg space-y-4">
-                <p className="text-sm text-muted">Sandbox withdrawal request: funds are locked now and the request stays pending for admin review.</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="text-sm">
-                    <span className="mb-1 block text-xs text-muted">Asset</span>
-                    <select aria-label="Withdraw asset" value={symbol} onChange={(e) => setSymbol(e.target.value)} className={`w-full ${field}`}>
-                      {wallets.map((w) => <option key={w.symbol}>{w.symbol}</option>)}
-                    </select>
-                  </label>
-                  <label className="text-sm">
-                    <span className="mb-1 block text-xs text-muted">Amount (available {Number(selected?.available ?? 0)})</span>
-                    <input aria-label="Withdraw amount" type="number" step="any" min="0" required value={amount} onChange={(e) => setAmount(e.target.value)} className={`num w-full ${field}`} />
-                  </label>
+              <div className="max-w-2xl space-y-5">
+                <p className="text-sm text-muted">Sandbox withdrawal request: funds are locked now and the request stays pending for admin review. Confirm the destination carefully.</p>
+
+                <div className="rounded-2xl border border-line bg-surface-2/50 p-4">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold">Address whitelist</h3>
+                      <p className="text-xs text-muted">Saved locally for this browser. Select a trusted address before withdrawing.</p>
+                    </div>
+                    <span className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs text-muted">{savedAddresses.length} saved</span>
+                  </div>
+
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      aria-label="New whitelist address"
+                      value={newWhitelistAddress}
+                      onChange={(e) => setNewWhitelistAddress(e.target.value)}
+                      className={`min-w-0 flex-1 ${field}`}
+                      placeholder={`Save a ${symbol} address`}
+                    />
+                    <button type="button" onClick={() => saveAddressToWhitelist(newWhitelistAddress)} className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-bold">
+                      Save address
+                    </button>
+                  </div>
+
+                  {savedAddresses.length > 0 ? (
+                    <ul className="mt-3 space-y-2">
+                      {savedAddresses.map((saved) => (
+                        <li key={saved} className={`flex items-center gap-2 rounded-xl border px-3 py-2 ${address === saved ? "border-accent/50 bg-accent/10" : "border-line bg-surface"}`}>
+                          <button type="button" onClick={() => { setAddress(saved); resetWithdrawFlow(); }} className="min-w-0 flex-1 text-left">
+                            <span className="block truncate text-sm">{saved}</span>
+                            <span className="block text-xs text-muted">{address === saved ? "Selected for withdrawal" : "Use this address"}</span>
+                          </button>
+                          <button type="button" onClick={() => removeWhitelistedAddress(saved)} className="rounded-full px-2 py-1 text-xs text-muted hover:text-down" aria-label={`Remove ${saved}`}>
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="mt-3 text-sm text-muted">No saved addresses for {symbol} yet. Add one to reduce copy/paste mistakes.</p>
+                  )}
                 </div>
-                <label className="block text-sm">
-                  <span className="mb-1 block text-xs text-muted">Destination address</span>
-                  <input aria-label="Destination address" required value={address} onChange={(e) => setAddress(e.target.value)} className={`w-full ${field}`} placeholder="Paste destination address" />
-                </label>
-                <button disabled={busy} className="rounded-full bg-accent px-5 py-2.5 font-bold text-accent-ink disabled:opacity-60">{busy ? "Submitting..." : "Request withdrawal"}</button>
-              </form>
+
+                {withdrawStep === "form" && (
+                  <form onSubmit={beginWithdrawReview} className="space-y-4">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="text-sm">
+                        <span className="mb-1 block text-xs text-muted">Asset</span>
+                        <select aria-label="Withdraw asset" value={symbol} onChange={(e) => selectSymbol(e.target.value)} className={`w-full ${field}`}>
+                          {wallets.map((w) => <option key={w.symbol} value={w.symbol}>{w.symbol}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-sm">
+                        <span className="mb-1 block text-xs text-muted">Amount (available {Number(selected?.available ?? 0)})</span>
+                        <input aria-label="Withdraw amount" type="number" step="any" min="0" required value={amount} onChange={(e) => { setAmount(e.target.value); resetWithdrawFlow(); }} className={`num w-full ${field}`} />
+                      </label>
+                    </div>
+                    <label className="block text-sm">
+                      <span className="mb-1 block text-xs text-muted">Destination address</span>
+                      <input aria-label="Destination address" required value={address} onChange={(e) => { setAddress(e.target.value); resetWithdrawFlow(); }} className={`w-full ${field}`} placeholder="Paste or select a whitelisted address" />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <button disabled={busy} className="rounded-full bg-accent px-5 py-2.5 font-bold text-accent-ink disabled:opacity-60">Review withdrawal</button>
+                      <button type="button" onClick={() => saveAddressToWhitelist(address)} className="rounded-full border border-line bg-surface-2 px-4 py-2.5 text-sm font-bold">Save current address</button>
+                    </div>
+                  </form>
+                )}
+
+                {withdrawStep === "review" && (
+                  <div className="space-y-4 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+                    <div>
+                      <p className="text-sm font-bold text-amber-200">Review withdrawal</p>
+                      <p className="text-xs text-muted">Step 2 of 3: confirm the details. Submitting will lock funds and create a pending withdrawal request.</p>
+                    </div>
+                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                      <div><dt className="text-xs text-muted">Asset</dt><dd className="font-bold">{symbol}</dd></div>
+                      <div><dt className="text-xs text-muted">Amount</dt><dd className="num font-bold">{Number(amount).toLocaleString("en-US", { maximumFractionDigits: 8 })} {symbol}</dd></div>
+                      <div className="sm:col-span-2"><dt className="text-xs text-muted">Destination address</dt><dd className="break-all font-medium">{address}</dd></div>
+                      <div className="sm:col-span-2"><dt className="text-xs text-muted">Whitelist status</dt><dd className={savedAddresses.includes(address.trim()) ? "text-up" : "text-amber-200"}>{savedAddresses.includes(address.trim()) ? "Address is in your local whitelist." : "Address is not in your local whitelist. You can still proceed, but double-check it."}</dd></div>
+                    </dl>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setWithdrawStep("form")} className="rounded-full border border-line bg-surface-2 px-4 py-2.5 text-sm font-bold">Back</button>
+                      <button type="button" onClick={confirmWithdraw} disabled={busy} className="rounded-full bg-accent px-5 py-2.5 font-bold text-accent-ink disabled:opacity-60">
+                        {busy ? "Submitting..." : "Confirm withdrawal"}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {withdrawStep === "result" && withdrawResult && (
+                  <div className={`space-y-3 rounded-2xl border p-4 ${withdrawResult.ok ? "border-emerald-500/30 bg-emerald-500/5" : "border-rose-500/30 bg-rose-500/5"}`}>
+                    <p className={`text-sm font-bold ${withdrawResult.ok ? "text-up" : "text-down"}`}>{withdrawResult.ok ? "Withdrawal submitted" : "Withdrawal failed"}</p>
+                    <p className="text-sm text-muted">{withdrawResult.text}</p>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => { resetWithdrawFlow(); if (withdrawResult.ok) setAddress(""); }} className="rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink">
+                        {withdrawResult.ok ? "New withdrawal" : "Try again"}
+                      </button>
+                      {!withdrawResult.ok && <button type="button" onClick={() => setWithdrawStep("review")} className="rounded-full border border-line bg-surface-2 px-4 py-2 text-sm font-bold">Back to review</button>}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
 
             {tab === "transfer" && (
@@ -169,8 +355,8 @@ export default function Wallets() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="text-sm">
                     <span className="mb-1 block text-xs text-muted">Asset</span>
-                    <select aria-label="Transfer asset" value={symbol} onChange={(e) => setSymbol(e.target.value)} className={`w-full ${field}`}>
-                      {wallets.map((w) => <option key={w.symbol}>{w.symbol}</option>)}
+                    <select aria-label="Transfer asset" value={symbol} onChange={(e) => selectSymbol(e.target.value)} className={`w-full ${field}`}>
+                      {wallets.map((w) => <option key={w.symbol} value={w.symbol}>{w.symbol}</option>)}
                     </select>
                   </label>
                   <label className="text-sm">

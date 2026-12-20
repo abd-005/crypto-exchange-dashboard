@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import Link from "next/link";
 import { useState } from "react";
 import CoinSpotlight from "@/components/landing/CoinSpotlight";
@@ -77,7 +77,7 @@ export default function Home() {
             <MarketRibbon tickers={tickers} selected={symbol} onSelect={setSymbol} />
           </div>
 
-          <MarketTable tickers={tickers.slice(0, 5)} />
+          <MarketTable tickers={tickers.slice(0, 5)} showCategoryChips={false} compact />
 
           <section id="security">
             <h2 className="text-3xl font-bold">How your money will be protected</h2>

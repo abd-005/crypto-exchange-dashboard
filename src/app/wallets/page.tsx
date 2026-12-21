@@ -7,6 +7,7 @@ import { useDisplay } from "@/components/DisplayProvider";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
 import { useWallets } from "@/lib/useWallets";
+import { newIdempotencyKey } from "@/lib/idempotency";
 
 type Tab = "deposit" | "withdraw" | "transfer" | "ledger";
 type WithdrawStep = "form" | "review" | "result";
@@ -92,7 +93,7 @@ export default function Wallets() {
 
   async function claim() {
     setBusy(true);
-    const { error: failed } = await supabase()!.rpc("claim_faucet");
+    const { error: failed } = await supabase()!.rpc("claim_faucet", { p_idem: newIdempotencyKey() });
     setMessage(failed ? failed.message : "1,000 test USDT added.");
     await reload();
     setBusy(false);
@@ -152,7 +153,7 @@ export default function Wallets() {
   async function confirmWithdraw() {
     setBusy(true);
     setMessage("");
-    const { data, error: failed } = await supabase()!.rpc("request_withdrawal", { p_symbol: symbol, p_amount: amount, p_address: address });
+    const { data, error: failed } = await supabase()!.rpc("request_withdrawal", { p_symbol: symbol, p_amount: amount, p_address: address, p_idem: newIdempotencyKey() });
     if (failed) {
       setWithdrawResult({ ok: false, text: failed.message });
       setWithdrawStep("result");
@@ -172,7 +173,7 @@ export default function Wallets() {
   async function submitTransfer(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const { error: failed } = await supabase()!.rpc("transfer_funds", { p_recipient_email: recipient, p_symbol: symbol, p_amount: amount });
+    const { error: failed } = await supabase()!.rpc("transfer_funds", { p_recipient_email: recipient, p_symbol: symbol, p_amount: amount, p_idem: newIdempotencyKey() });
     setMessage(failed ? failed.message : `Transferred ${amount} ${symbol} to ${recipient}.`);
     if (!failed) { setAmount(""); setRecipient(""); }
     await reload();

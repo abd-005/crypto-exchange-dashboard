@@ -4,6 +4,7 @@ import AccountGate from "@/components/AccountGate";
 import AppShell from "@/components/AppShell";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
+import { newIdempotencyKey } from "@/lib/idempotency";
 
 type RoleState = "loading" | "signed-out" | "forbidden" | "ready" | "error";
 
@@ -102,7 +103,7 @@ export default function AdminPage() {
 
   async function reviewWithdrawal(id: string, status: "completed" | "rejected") {
     await run(`wd:${id}:${status}`, async () => {
-      const { error } = await supabase()!.rpc("admin_review_withdrawal", { p_request_id: id, p_status: status, p_notes: wNotes[id] || null });
+      const { error } = await supabase()!.rpc("admin_review_withdrawal", { p_request_id: id, p_status: status, p_notes: wNotes[id] || null, p_idem: newIdempotencyKey() });
       if (error) throw error;
       setMsg(status === "rejected" ? "Withdrawal rejected and user refunded." : "Withdrawal marked completed.");
     });

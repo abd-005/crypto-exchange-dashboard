@@ -21,6 +21,7 @@ import { useMarkets } from "@/lib/useMarkets";
 import { useOrders } from "@/lib/useOrders";
 import { useWallets } from "@/lib/useWallets";
 import { useToast } from "@/lib/uiStore";
+import { newIdempotencyKey } from "@/lib/idempotency";
 
 const RANGES = [
   { id: "24h", label: "24h", days: 1 },
@@ -50,7 +51,7 @@ export default function Dashboard() {
   const prices = useMemo(() => Object.fromEntries(tickers.map((t) => [t.symbol, t.price])), [tickers]);
 
   async function cancel(id: string) {
-    const { error: cancelError } = await supabase()?.rpc("cancel_order", { p_id: id }) ?? { error: new Error("No client") };
+    const { error: cancelError } = await supabase()?.rpc("cancel_order", { p_id: id, p_idem: newIdempotencyKey() }) ?? { error: new Error("No client") };
     if (cancelError) {
       toast.error("Could not cancel the order. Please try again.");
       return;

@@ -5,6 +5,7 @@ import AppShell from "@/components/AppShell";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
 import { useWallets } from "@/lib/useWallets";
+import { newIdempotencyKey } from "@/lib/idempotency";
 
 const QUOTE_SECONDS = 15;
 const SLIPPAGE_OPTIONS = [0.1, 0.5, 1.0] as const;
@@ -61,7 +62,7 @@ export default function Swap() {
     setMessage(`Submitting swap… you should receive at least ${minimumReceived.toFixed(8)} ${to}.`);
     setAmount(""); // optimistic: clear input immediately
 
-    const { data, error: failed } = await supabase()!.rpc("swap_assets", { p_from: from, p_to: to, p_amount: snapshotAmount });
+    const { data, error: failed } = await supabase()!.rpc("swap_assets", { p_from: from, p_to: to, p_amount: snapshotAmount, p_idem: newIdempotencyKey() });
 
     if (failed) {
       // rollback optimistic UI

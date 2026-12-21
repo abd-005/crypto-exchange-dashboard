@@ -6,6 +6,7 @@ import { pendingReward, useStaking, type UserStake } from "@/lib/useStaking";
 import { supabase } from "@/lib/supabase";
 import { useMarkets } from "@/lib/useMarkets";
 import { useWallets } from "@/lib/useWallets";
+import { newIdempotencyKey } from "@/lib/idempotency";
 
 export default function Earn() {
   const { tickers, error } = useMarkets();
@@ -38,7 +39,7 @@ export default function Earn() {
   async function stake(poolId: string) {
     const amount = amounts[poolId] ?? "";
     await run(`stake:${poolId}`, async () => {
-      const { error: failed } = await supabase()!.rpc("stake", { p_pool_id: poolId, p_amount: amount });
+      const { error: failed } = await supabase()!.rpc("stake", { p_pool_id: poolId, p_amount: amount, p_idem: newIdempotencyKey() });
       if (failed) return failed.message;
       setAmounts((a) => ({ ...a, [poolId]: "" }));
       return null;
@@ -47,7 +48,7 @@ export default function Earn() {
 
   async function claim(stakeId: string) {
     await run(`claim:${stakeId}`, async () => {
-      const { data, error: failed } = await supabase()!.rpc("claim_reward", { p_stake_id: stakeId });
+      const { data, error: failed } = await supabase()!.rpc("claim_reward", { p_stake_id: stakeId, p_idem: newIdempotencyKey() });
       if (failed) return failed.message;
       setMessage(`Reward claimed: ${Number(data).toLocaleString("en-US", { maximumFractionDigits: 10 })}`);
       return null;
@@ -56,7 +57,7 @@ export default function Earn() {
 
   async function unstake(stakeId: string) {
     await run(`unstake:${stakeId}`, async () => {
-      const { data, error: failed } = await supabase()!.rpc("unstake", { p_stake_id: stakeId });
+      const { data, error: failed } = await supabase()!.rpc("unstake", { p_stake_id: stakeId, p_idem: newIdempotencyKey() });
       if (failed) return failed.message;
       setMessage(`Unstaked. Reward paid: ${Number(data).toLocaleString("en-US", { maximumFractionDigits: 10 })}`);
       return null;

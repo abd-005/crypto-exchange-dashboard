@@ -10,6 +10,7 @@ import { useMarketPairs } from "@/lib/useMarketPairs";
 import { useMarkets } from "@/lib/useMarkets";
 import { useOrders, type Order } from "@/lib/useOrders";
 import { useWallets } from "@/lib/useWallets";
+import { newIdempotencyKey } from "@/lib/idempotency";
 
 const TYPES = [["market", "Market"], ["limit", "Limit"], ["stop_limit", "Stop-limit"]] as const;
 type OrderType = (typeof TYPES)[number][0];
@@ -114,6 +115,7 @@ export default function Trade({ initialSymbol }: Props) {
       p_qty: String(q),
       p_limit_price: type === "market" ? null : limit,
       p_stop_price: type === "stop_limit" ? stop : null,
+      p_idem: newIdempotencyKey(),
     });
     if (failed) {
       setOptimistic((prev) => prev.filter((o) => o.id !== id));
@@ -131,7 +133,7 @@ export default function Trade({ initialSymbol }: Props) {
     if (id.startsWith("temp-")) return;
     setMessage("");
     setHiddenIds((prev) => new Set(prev).add(id));
-    const { error: failed } = await supabase()!.rpc("cancel_order", { p_id: id });
+    const { error: failed } = await supabase()!.rpc("cancel_order", { p_id: id, p_idem: newIdempotencyKey() });
     if (failed) {
       setHiddenIds((prev) => {
         const next = new Set(prev);
@@ -156,7 +158,7 @@ export default function Trade({ initialSymbol }: Props) {
       for (const o of targets) next.add(o.id);
       return next;
     });
-    const results = await Promise.allSettled(targets.map((o) => supabase()!.rpc("cancel_order", { p_id: o.id })));
+    const results = await Promise.allSettled(targets.map((o) => supabase()!.rpc("cancel_order", { p_id: o.id, p_idem: newIdempotencyKey() })));
     const failedIds: string[] = [];
     const errors: string[] = [];
     results.forEach((r, i) => {

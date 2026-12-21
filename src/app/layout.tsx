@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { DisplayProvider } from "@/components/DisplayProvider";
+import QueryProvider from "@/components/QueryProvider";
+import ToastProvider from "@/components/ToastProvider";
+import OfflineBanner from "@/components/OfflineBanner";
 
 export const metadata: Metadata = {
   title: "Nexa Exchange | Crypto Dashboard",
@@ -22,7 +25,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en" data-theme="dark" data-layout="comfortable" data-fiat="USD" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: bootstrapScript }} /></head>
-      <body className="font-sans antialiased"><DisplayProvider>{children}</DisplayProvider></body>
+      <body className="font-sans antialiased">
+        <QueryProvider>
+          <DisplayProvider>
+            <OfflineBanner />
+            {children}
+            <ToastProvider />
+          </DisplayProvider>
+        </QueryProvider>
+      </body>
     </html>
   );
 }
